@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
+import faseelaLogo from '@/assets/faseela-logo.jpg';
 
 type Language = 'en' | 'ar';
 
@@ -165,6 +166,7 @@ const LanguageSelector: React.FC<{ onSelect: (lang: Language) => void }> = ({ on
       </div>
       <div className="relative text-center space-y-10 px-6">
         <div className="space-y-4 animate-fade-in-up">
+          <img src={faseelaLogo} alt="Faseela" className="w-24 h-24 rounded-full object-cover mx-auto shadow-gold" />
           <h1 className="text-5xl md:text-7xl font-cinzel font-bold text-champagne tracking-wider">
             Faseela
           </h1>
