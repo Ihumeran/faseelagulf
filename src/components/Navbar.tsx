@@ -1,6 +1,7 @@
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
+import faseelaLogo from '@/assets/faseela-logo.jpg';
 import { Menu, X, Globe, User } from 'lucide-react';
 
 const Navbar = () => {
@@ -26,9 +27,12 @@ const Navbar = () => {
   return (
     <nav className="fixed top-0 left-0 right-0 z-40 bg-forest-deep/80 backdrop-blur-lg border-b border-gold/10">
       <div className="container mx-auto flex items-center justify-between py-3 px-4">
-        <h2 className="text-2xl font-cinzel font-bold text-champagne tracking-widest cursor-pointer" onClick={() => scrollTo('hero')}>
-          {isArabic ? 'فصيلة' : 'Faseela'}
-        </h2>
+        <div className="flex items-center gap-3 cursor-pointer" onClick={() => scrollTo('hero')}>
+          <img src={faseelaLogo} alt="Faseela" className="w-10 h-10 rounded-full object-cover" />
+          <h2 className="text-2xl font-cinzel font-bold text-champagne tracking-widest">
+            {isArabic ? 'فصيلة' : 'Faseela'}
+          </h2>
+        </div>
 
         {/* Desktop nav */}
         <div className="hidden md:flex items-center gap-6">

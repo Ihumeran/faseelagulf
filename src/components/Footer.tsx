@@ -1,5 +1,6 @@
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useNavigate } from 'react-router-dom';
+import faseelaLogo from '@/assets/faseela-logo.jpg';
 
 const Footer = () => {
   const { t, isArabic } = useLanguage();
@@ -27,9 +28,12 @@ const Footer = () => {
 
       <footer className="bg-forest-deep border-t border-gold/10 py-12">
         <div className="container mx-auto px-4 text-center space-y-4">
+        <div className="flex flex-col items-center gap-3">
+          <img src={faseelaLogo} alt="Faseela" className="w-16 h-16 rounded-full object-cover" />
           <h3 className="text-3xl font-cinzel font-bold text-champagne tracking-widest">
             {isArabic ? 'فصيلة' : 'Faseela'}
           </h3>
+        </div>
           <p className="text-sm text-champagne/40 font-cormorant">{t('footer.tagline')}</p>
           <div className="flex justify-center gap-6 text-champagne/30">
             <span className="hover:text-gold transition-colors cursor-pointer text-lg">𝕏</span>
