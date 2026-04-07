@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { ShoppingCart, Wheat, ArrowLeft, Mail, Lock, User, Phone } from 'lucide-react';
+import faseelaLogo from '@/assets/faseela-logo.jpg';
 
 type AuthMode = 'choose' | 'signup-buyer' | 'signup-seller' | 'login';
 
@@ -23,6 +24,7 @@ const Auth = () => {
         </button>
 
         <div className="bg-gradient-card border border-gold/20 rounded-2xl p-8 shadow-card">
+          <img src={faseelaLogo} alt="Faseela" className="w-16 h-16 rounded-full object-cover mx-auto mb-3" />
           <h2 className="text-3xl font-cinzel font-bold text-champagne text-center tracking-wider mb-2">
             {lang === 'ar' ? 'فصيلة' : 'Faseela'}
           </h2>

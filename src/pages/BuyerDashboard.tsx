@@ -5,6 +5,7 @@ import { products } from '@/data/products';
 import ProductCard from '@/components/ProductCard';
 import FarmMap from '@/components/FarmMap';
 import { ArrowLeft, Globe } from 'lucide-react';
+import faseelaLogo from '@/assets/faseela-logo.jpg';
 
 const tabs = [
   { key: 'dates', labelKey: 'tabs.dates' },
@@ -36,6 +37,7 @@ const BuyerDashboard = () => {
             <button onClick={() => navigate('/')} className="text-champagne/40 hover:text-champagne transition-colors">
               <ArrowLeft className="w-5 h-5" />
             </button>
+            <img src={faseelaLogo} alt="Faseela" className="w-9 h-9 rounded-full object-cover" />
             <h2 className="text-xl font-cinzel font-bold text-champagne tracking-widest">
               {isArabic ? 'فصيلة' : 'Faseela'}
             </h2>
