@@ -1,10 +1,12 @@
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useState } from 'react';
-import { Menu, X, Globe } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { Menu, X, Globe, User } from 'lucide-react';
 
 const Navbar = () => {
   const { t, lang, setLang, isArabic } = useLanguage();
   const [open, setOpen] = useState(false);
+  const navigate = useNavigate();
 
   const navItems = ['nav.home', 'nav.products', 'nav.skincare', 'nav.packaging'];
 
@@ -29,7 +31,7 @@ const Navbar = () => {
         </h2>
 
         {/* Desktop nav */}
-        <div className="hidden md:flex items-center gap-8">
+        <div className="hidden md:flex items-center gap-6">
           {navItems.map(key => (
             <button
               key={key}
@@ -46,6 +48,20 @@ const Navbar = () => {
             <Globe className="w-4 h-4" />
             {lang === 'en' ? 'العربية' : 'English'}
           </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => navigate('/auth')}
+              className="px-4 py-2 rounded-lg border border-gold/30 text-champagne/70 hover:border-gold hover:text-champagne text-xs font-cinzel tracking-wider transition-all"
+            >
+              {t('nav.signup')}
+            </button>
+            <button
+              onClick={() => navigate('/auth')}
+              className="px-4 py-2 rounded-lg bg-gold text-accent-foreground text-xs font-cinzel tracking-wider hover:bg-gold-light transition-all shadow-gold"
+            >
+              {t('nav.login')}
+            </button>
+          </div>
         </div>
 
         {/* Mobile menu toggle */}
@@ -73,6 +89,20 @@ const Navbar = () => {
             <Globe className="w-4 h-4" />
             {lang === 'en' ? 'العربية' : 'English'}
           </button>
+          <div className="flex gap-2 pt-2">
+            <button
+              onClick={() => { navigate('/auth'); setOpen(false); }}
+              className="flex-1 py-2 rounded-lg border border-gold/30 text-champagne/70 text-xs font-cinzel tracking-wider"
+            >
+              {t('nav.signup')}
+            </button>
+            <button
+              onClick={() => { navigate('/auth'); setOpen(false); }}
+              className="flex-1 py-2 rounded-lg bg-gold text-accent-foreground text-xs font-cinzel tracking-wider"
+            >
+              {t('nav.login')}
+            </button>
+          </div>
         </div>
       )}
     </nav>

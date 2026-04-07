@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Product } from '@/data/products';
-import { X } from 'lucide-react';
+import { productImages } from '@/data/productImages';
+import { X, CreditCard, Phone } from 'lucide-react';
 
 interface ProductCardProps {
   product: Product;
@@ -10,6 +11,9 @@ interface ProductCardProps {
 const ProductCard = ({ product }: ProductCardProps) => {
   const { lang, t } = useLanguage();
   const [showPopup, setShowPopup] = useState(false);
+  const [selectedQuantity, setSelectedQuantity] = useState<number | null>(null);
+  const [showPayment, setShowPayment] = useState(false);
+  const [paymentMethod, setPaymentMethod] = useState('card');
 
   const name = lang === 'ar' ? product.nameAr : product.nameEn;
   const desc = lang === 'ar' ? product.descAr : product.descEn;
@@ -29,6 +33,9 @@ const ProductCard = ({ product }: ProductCardProps) => {
 
   const quantityOptions = product.quantityType === 'liquid' ? liquidOptions : solidOptions;
 
+  const selectedOpt = selectedQuantity !== null ? quantityOptions[selectedQuantity] : null;
+  const totalPrice = selectedOpt ? product.price * selectedOpt.multiplier : 0;
+
   return (
     <>
       <div
@@ -37,7 +44,18 @@ const ProductCard = ({ product }: ProductCardProps) => {
       >
         {/* Image area */}
         <div className="relative h-48 bg-forest-deep flex items-center justify-center overflow-hidden">
-          <span className="text-6xl group-hover:scale-110 transition-transform duration-500">{product.emoji}</span>
+          {productImages[product.id] ? (
+            <img
+              src={productImages[product.id]}
+              alt={name}
+              loading="lazy"
+              width={512}
+              height={512}
+              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+            />
+          ) : (
+            <span className="text-6xl group-hover:scale-110 transition-transform duration-500">{product.emoji}</span>
+          )}
           <div className="absolute bottom-0 left-0 right-0 h-1/2 bg-gradient-to-t from-card to-transparent" />
         </div>
 
@@ -57,13 +75,13 @@ const ProductCard = ({ product }: ProductCardProps) => {
       </div>
 
       {/* Detail Popup */}
-      {showPopup && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-forest-deep/80 backdrop-blur-sm p-4" onClick={() => setShowPopup(false)}>
+      {showPopup && !showPayment && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-forest-deep/80 backdrop-blur-sm p-4" onClick={() => { setShowPopup(false); setSelectedQuantity(null); }}>
           <div
             className="relative bg-gradient-card border border-gold/20 rounded-2xl max-w-md w-full max-h-[90vh] overflow-y-auto p-8 shadow-card"
             onClick={(e) => e.stopPropagation()}
           >
-            <button onClick={() => setShowPopup(false)} className="absolute top-4 right-4 text-champagne/40 hover:text-champagne transition-colors">
+            <button onClick={() => { setShowPopup(false); setSelectedQuantity(null); }} className="absolute top-4 right-4 text-champagne/40 hover:text-champagne transition-colors">
               <X className="w-5 h-5" />
             </button>
 
@@ -86,10 +104,15 @@ const ProductCard = ({ product }: ProductCardProps) => {
               <div>
                 <p className="text-xs text-gold/60 uppercase tracking-wider mb-3">{t('products.select_quantity')}</p>
                 <div className="space-y-2">
-                  {quantityOptions.map((opt) => (
+                  {quantityOptions.map((opt, idx) => (
                     <button
                       key={opt.label}
-                      className="w-full flex items-center justify-between p-3 rounded-lg border border-gold/10 hover:border-gold/40 hover:bg-gold/5 transition-all text-champagne/80 text-sm"
+                      onClick={() => setSelectedQuantity(idx)}
+                      className={`w-full flex items-center justify-between p-3 rounded-lg border transition-all text-sm ${
+                        selectedQuantity === idx
+                          ? 'border-gold bg-gold/10 text-champagne'
+                          : 'border-gold/10 hover:border-gold/40 hover:bg-gold/5 text-champagne/80'
+                      }`}
                     >
                       <span>{opt.label}</span>
                       <span className="font-cinzel font-bold text-gold">
@@ -100,10 +123,59 @@ const ProductCard = ({ product }: ProductCardProps) => {
                 </div>
               </div>
 
-              <button className="w-full py-3 mt-2 rounded-lg bg-gold text-accent-foreground font-cinzel tracking-wider text-sm hover:bg-gold-light transition-all shadow-gold">
-                {t('products.add_to_cart')}
+              <button
+                onClick={() => { if (selectedQuantity !== null) setShowPayment(true); }}
+                disabled={selectedQuantity === null}
+                className="w-full py-3 mt-2 rounded-lg bg-gold text-accent-foreground font-cinzel tracking-wider text-sm hover:bg-gold-light transition-all shadow-gold disabled:opacity-30"
+              >
+                {t('products.add_to_cart')} {selectedOpt ? `— ${totalPrice.toFixed(3)} OMR` : ''}
               </button>
             </div>
+          </div>
+        </div>
+      )}
+
+      {/* Payment Popup */}
+      {showPayment && (
+        <div className="fixed inset-0 z-[60] flex items-center justify-center bg-forest-deep/80 backdrop-blur-sm p-4" onClick={() => setShowPayment(false)}>
+          <div className="relative bg-gradient-card border border-gold/20 rounded-2xl max-w-sm w-full p-8 shadow-card" onClick={e => e.stopPropagation()}>
+            <button onClick={() => setShowPayment(false)} className="absolute top-4 right-4 text-champagne/40 hover:text-champagne">
+              <X className="w-5 h-5" />
+            </button>
+
+            <h3 className="text-xl font-cinzel font-bold text-champagne text-center mb-6">{t('payment.title')}</h3>
+
+            <div className="p-4 rounded-lg bg-forest-deep/50 border border-gold/10 mb-6 space-y-1">
+              <p className="text-sm text-champagne/70">{name}</p>
+              <p className="text-xs text-champagne/40">{selectedOpt?.label}</p>
+              <p className="text-2xl font-cinzel font-bold text-gold">{totalPrice.toFixed(3)} OMR</p>
+            </div>
+
+            <div className="space-y-2 mb-6">
+              <p className="text-xs text-champagne/40 uppercase tracking-wider">{t('payment.method')}</p>
+              <button
+                onClick={() => setPaymentMethod('card')}
+                className={`w-full flex items-center gap-3 p-4 rounded-lg border transition-all ${
+                  paymentMethod === 'card' ? 'border-gold bg-gold/10' : 'border-gold/10 hover:border-gold/30'
+                }`}
+              >
+                <CreditCard className="w-5 h-5 text-gold" />
+                <span className="text-sm text-champagne">{t('payment.card')}</span>
+              </button>
+              <button
+                onClick={() => setPaymentMethod('mobile')}
+                className={`w-full flex items-center gap-3 p-4 rounded-lg border transition-all ${
+                  paymentMethod === 'mobile' ? 'border-gold bg-gold/10' : 'border-gold/10 hover:border-gold/30'
+                }`}
+              >
+                <Phone className="w-5 h-5 text-gold" />
+                <span className="text-sm text-champagne">{t('payment.mobile')}</span>
+              </button>
+            </div>
+
+            <button className="w-full py-4 rounded-lg bg-gold text-accent-foreground font-cinzel tracking-wider text-sm hover:bg-gold-light transition-all shadow-gold">
+              {t('payment.pay_now')} — {totalPrice.toFixed(3)} OMR
+            </button>
           </div>
         </div>
       )}
