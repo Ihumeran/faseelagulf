@@ -19,6 +19,8 @@ const translations: Record<string, Record<Language, string>> = {
   'nav.packaging': { en: 'Packaging', ar: 'التغليف' },
   'nav.signup': { en: 'Sign Up', ar: 'إنشاء حساب' },
   'nav.login': { en: 'Log In', ar: 'تسجيل الدخول' },
+  'nav.back': { en: 'Back', ar: 'رجوع' },
+  'nav.next': { en: 'Next', ar: 'التالي' },
 
   // Hero
   'hero.headline1': { en: "Man's Own Brand", ar: 'علامتك التجارية' },
@@ -51,6 +53,41 @@ const translations: Record<string, Record<Language, string>> = {
   // Dates tab
   'dates.title': { en: 'Fresh Dates from Omani Farms', ar: 'تمور طازجة من المزارع العُمانية' },
   'dates.buy_from': { en: 'Buy from this Farm', ar: 'اشترِ من هذه المزرعة' },
+  'dates.map_of_oman': { en: 'Map of Oman', ar: 'خريطة عُمان' },
+  'dates.available_types': { en: 'Available Date Types', ar: 'أنواع التمور المتوفرة' },
+  'dates.choose_flavour': { en: 'Choose Flavour', ar: 'اختر النكهة' },
+  'dates.choose_packaging': { en: 'Choose Packaging', ar: 'اختر التغليف' },
+  'dates.enter_weight': { en: 'Enter Weight', ar: 'أدخل الوزن' },
+  'dates.weight_kg': { en: 'Weight in kg', ar: 'الوزن بالكيلوغرام' },
+  'dates.price_per_kg': { en: 'Price per kg', ar: 'السعر لكل كيلوغرام' },
+  'dates.estimated_total': { en: 'Estimated Total', ar: 'المجموع التقديري' },
+  'dates.step': { en: 'Step', ar: 'الخطوة' },
+
+  // Auth
+  'auth.choose_role': { en: 'How would you like to join Faseela?', ar: 'كيف تريد الانضمام إلى فصيلة؟' },
+  'auth.buyer': { en: 'I am a Buyer', ar: 'أنا مشترٍ' },
+  'auth.buyer_desc': { en: 'I want to purchase dates and date products', ar: 'أريد شراء التمور ومنتجاتها' },
+  'auth.seller': { en: 'I am a Seller', ar: 'أنا بائع' },
+  'auth.seller_desc': { en: 'I am a farmer who wants to sell my dates', ar: 'أنا مزارع أريد بيع تموري' },
+  'auth.buyer_signup': { en: 'Buyer Registration', ar: 'تسجيل المشتري' },
+  'auth.seller_signup': { en: 'Seller Registration', ar: 'تسجيل البائع' },
+  'auth.welcome_back': { en: 'Welcome Back', ar: 'مرحباً بعودتك' },
+  'auth.full_name': { en: 'Full Name', ar: 'الاسم الكامل' },
+  'auth.email': { en: 'Email Address', ar: 'البريد الإلكتروني' },
+  'auth.phone': { en: 'Phone Number', ar: 'رقم الهاتف' },
+  'auth.password': { en: 'Password', ar: 'كلمة المرور' },
+  'auth.select_farm': { en: 'Select Your Farm', ar: 'اختر مزرعتك' },
+  'auth.choose_farm': { en: 'Choose a farm...', ar: 'اختر مزرعة...' },
+  'auth.add_new_farm': { en: '+ Add New Farm', ar: '+ إضافة مزرعة جديدة' },
+  'auth.have_account': { en: 'Already have an account?', ar: 'لديك حساب بالفعل؟' },
+  'auth.no_account': { en: "Don't have an account?", ar: 'ليس لديك حساب؟' },
+
+  // Payment
+  'payment.title': { en: 'Payment', ar: 'الدفع' },
+  'payment.method': { en: 'Payment Method', ar: 'طريقة الدفع' },
+  'payment.card': { en: 'Credit / Debit Card', ar: 'بطاقة ائتمان / خصم' },
+  'payment.mobile': { en: 'Mobile Number Payment (OmanNet)', ar: 'الدفع برقم الهاتف (عُمانتل)' },
+  'payment.pay_now': { en: 'Pay Now', ar: 'ادفع الآن' },
 
   // Footer
   'footer.tagline': { en: 'Premium Omani Dates — From Farm to Table', ar: 'تمور عُمانية فاخرة — من المزرعة إلى المائدة' },
@@ -61,6 +98,11 @@ const translations: Record<string, Record<Language, string>> = {
   'tabs.products': { en: 'Date Products', ar: 'منتجات التمور' },
   'tabs.skincare': { en: 'Skincare', ar: 'العناية' },
   'tabs.packaging': { en: 'Packaging', ar: 'التغليف' },
+
+  // CTA
+  'cta.title': { en: 'Ready to Taste Tradition?', ar: 'مستعد لتذوق التراث؟' },
+  'cta.subtitle': { en: 'Join Faseela today and experience the finest Omani dates delivered to your doorstep.', ar: 'انضم إلى فصيلة اليوم واستمتع بأجود التمور العُمانية حتى باب منزلك.' },
+  'cta.join': { en: 'Join Faseela', ar: 'انضم إلى فصيلة' },
 };
 
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
