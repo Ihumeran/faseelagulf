@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { Product } from '@/data/products';
+import { productImages } from '@/data/productImages';
 import { X, CreditCard, Phone } from 'lucide-react';
 
 interface ProductCardProps {
@@ -43,7 +44,18 @@ const ProductCard = ({ product }: ProductCardProps) => {
       >
         {/* Image area */}
         <div className="relative h-48 bg-forest-deep flex items-center justify-center overflow-hidden">
-          <span className="text-6xl group-hover:scale-110 transition-transform duration-500">{product.emoji}</span>
+          {productImages[product.id] ? (
+            <img
+              src={productImages[product.id]}
+              alt={name}
+              loading="lazy"
+              width={512}
+              height={512}
+              className="w-full h-full object-cover group-hover:scale-110 transition-transform duration-500"
+            />
+          ) : (
+            <span className="text-6xl group-hover:scale-110 transition-transform duration-500">{product.emoji}</span>
+          )}
           <div className="absolute bottom-0 left-0 right-0 h-1/2 bg-gradient-to-t from-card to-transparent" />
         </div>
 
