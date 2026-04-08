@@ -1,27 +1,46 @@
+import { useState, lazy, Suspense } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
+import FunFactsPopup from './FunFactsPopup';
+
+const DateScene3D = lazy(() => import('./DateScene3D'));
 
 const HeroSection = () => {
   const { t } = useLanguage();
   const navigate = useNavigate();
+  const [showFunFacts, setShowFunFacts] = useState(false);
 
   return (
     <section id="hero" className="relative min-h-screen flex items-center justify-center bg-gradient-hero overflow-hidden">
-      {/* Video background placeholder */}
+      {/* Video background */}
       <div className="absolute inset-0">
+        <video
+          autoPlay
+          muted
+          loop
+          playsInline
+          className="absolute inset-0 w-full h-full object-cover opacity-20"
+          poster=""
+        >
+          <source src="https://cdn.coverr.co/videos/coverr-palm-trees-1584/1080p.mp4" type="video/mp4" />
+        </video>
         <div className="absolute inset-0 bg-gradient-to-b from-forest-deep/90 via-forest-deep/70 to-forest-deep/90 z-10" />
-        <div className="absolute top-20 left-10 w-72 h-72 rounded-full bg-gold/5 blur-3xl animate-float" />
-        <div className="absolute bottom-20 right-10 w-96 h-96 rounded-full bg-date-brown/10 blur-3xl animate-float" style={{ animationDelay: '2s' }} />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full border border-gold/5" />
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full border border-gold/3" />
+        <div className="absolute top-20 left-10 w-72 h-72 rounded-full bg-gold/5 blur-3xl animate-float z-0" />
+        <div className="absolute bottom-20 right-10 w-96 h-96 rounded-full bg-date-brown/10 blur-3xl animate-float z-0" style={{ animationDelay: '2s' }} />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] rounded-full border border-gold/5 z-0" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] rounded-full border border-gold/[0.03] z-0" />
       </div>
 
-      <div className="relative z-10 text-center px-6 max-w-4xl mx-auto space-y-8">
-        {/* 3D Date placeholder */}
-        <div className="mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-date-brown to-date-brown-light shadow-lg flex items-center justify-center animate-float cursor-pointer group" title="Click for fun facts!">
-          <span className="text-4xl group-hover:scale-110 transition-transform">🌴</span>
-        </div>
+      <div className="relative z-10 text-center px-6 max-w-4xl mx-auto space-y-6">
+        {/* 3D Date & Paper Bag */}
+        <Suspense fallback={
+          <div className="mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-date-brown to-date-brown-light shadow-lg flex items-center justify-center animate-float cursor-pointer">
+            <span className="text-4xl">🌴</span>
+          </div>
+        }>
+          <DateScene3D onDateClick={() => setShowFunFacts(true)} />
+        </Suspense>
 
         {/* Main heading */}
         <div className="space-y-3">
@@ -74,7 +93,7 @@ const HeroSection = () => {
         </div>
 
         {/* Bio badge */}
-        <div className="inline-block mt-8 px-6 py-3 rounded-full border border-gold/20 bg-forest-deep/50 backdrop-blur-sm shimmer">
+        <div className="inline-block mt-6 px-6 py-3 rounded-full border border-gold/20 bg-forest-deep/50 backdrop-blur-sm shimmer">
           <p className="text-xs md:text-sm text-gold/80 tracking-wider">
             🌿 {t('hero.bio_badge')}
           </p>
@@ -85,9 +104,13 @@ const HeroSection = () => {
       <button
         onClick={() => document.getElementById('products')?.scrollIntoView({ behavior: 'smooth' })}
         className="absolute bottom-8 left-1/2 -translate-x-1/2 text-gold/40 hover:text-gold transition-colors animate-bounce"
+        aria-label="Scroll down"
       >
         <ChevronDown className="w-8 h-8" />
       </button>
+
+      {/* Fun Facts Popup */}
+      {showFunFacts && <FunFactsPopup onClose={() => setShowFunFacts(false)} />}
     </section>
   );
 };
