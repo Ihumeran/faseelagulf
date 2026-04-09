@@ -1,10 +1,8 @@
-import { useState, lazy, Suspense } from 'react';
+import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import FunFactsPopup from './FunFactsPopup';
-
-const DateScene3D = lazy(() => import('./DateScene3D'));
 
 const HeroSection = () => {
   const { t } = useLanguage();
@@ -34,13 +32,12 @@ const HeroSection = () => {
 
       <div className="relative z-10 text-center px-6 max-w-4xl mx-auto space-y-6">
         {/* 3D Date & Paper Bag */}
-        <Suspense fallback={
-          <div className="mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-date-brown to-date-brown-light shadow-lg flex items-center justify-center animate-float cursor-pointer">
-            <span className="text-4xl">🌴</span>
-          </div>
-        }>
-          <DateScene3D onDateClick={() => setShowFunFacts(true)} />
-        </Suspense>
+        <div
+          onClick={() => setShowFunFacts(true)}
+          className="mx-auto w-24 h-24 rounded-full bg-gradient-to-br from-date-brown to-date-brown-light shadow-lg flex items-center justify-center animate-float cursor-pointer hover:scale-110 transition-transform"
+        >
+          <span className="text-4xl">🌴</span>
+        </div>
 
         {/* Main heading */}
         <div className="space-y-3">
