@@ -24,10 +24,12 @@ const translations: Record<string, Record<Language, string>> = {
   'nav.next': { en: 'Next', ar: 'التالي' },
 
   // Hero
-  'hero.headline1': { en: "Man's Own Brand", ar: 'علامتك التجارية' },
+  'hero.headline1': { en: "Oman's Own Brand", ar: 'علامة عُمان التجارية' },
   'hero.headline2': { en: 'Empowered by Tradition,', ar: 'مستمدة من التراث،' },
   'hero.headline3': { en: 'Driven by the Future', ar: 'مدفوعة نحو المستقبل' },
   'hero.vision': { en: 'From the ancient date palms of Oman to your table — premium dates, innovative products, and sustainable packaging.', ar: 'من نخيل عُمان العريقة إلى مائدتك — تمور فاخرة، منتجات مبتكرة، وتغليف مستدام.' },
+  'hero.vision_title': { en: 'Our Vision', ar: 'رؤيتنا' },
+  'hero.vision_text': { en: 'At Faseela, we envision a future where every Omani date tells a story — of heritage, sustainability, and innovation. We are on a mission to transform the date industry by connecting local farmers directly to global consumers, championing zero-waste biodegradable packaging made from date seeds, and crafting world-class food, skincare, and lifestyle products from nature\'s most perfect fruit.', ar: 'في فصيلة، نتصور مستقبلاً تروي فيه كل تمرة عُمانية قصة — عن التراث والاستدامة والابتكار. نحن في مهمة لتحويل صناعة التمور من خلال ربط المزارعين المحليين مباشرة بالمستهلكين العالميين، ودعم التغليف القابل للتحلل الخالي من النفايات المصنوع من بذور التمر، وصنع منتجات غذائية وعناية بالبشرة وأسلوب حياة عالمية من أكمل ثمار الطبيعة.' },
   'hero.explore': { en: 'Explore Products', ar: 'استكشف المنتجات' },
   'hero.farms': { en: 'Visit Our Farms', ar: 'زُر مزارعنا' },
   'hero.bio_badge': { en: 'Biodegradable Packaging — Made 100% from Date Seed Powder', ar: 'تغليف قابل للتحلل — مصنوع 100% من مسحوق بذور التمر' },

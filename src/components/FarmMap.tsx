@@ -15,46 +15,16 @@ const FarmMap = () => {
         {t('dates.title')}
       </h2>
 
-      {/* Map placeholder with farm pins */}
-      <div className="relative w-full aspect-[16/9] rounded-2xl overflow-hidden border border-gold/20 bg-forest-deep">
-        {/* Stylised Oman map background */}
-        <div className="absolute inset-0 bg-gradient-to-br from-forest-deep via-forest to-date-brown/20 flex items-center justify-center">
-          <div className="text-center space-y-2">
-            <p className="text-6xl">🗺️</p>
-            <p className="text-champagne/40 font-cinzel text-sm tracking-wider">{t('dates.map_of_oman')}</p>
-          </div>
-        </div>
-
-        {/* Farm pins positioned roughly on the map */}
-        {farms.map((farm, i) => {
-          const positions = [
-            { top: '55%', left: '65%' },
-            { top: '40%', left: '48%' },
-            { top: '35%', left: '45%' },
-            { top: '32%', left: '40%' },
-            { top: '25%', left: '44%' },
-            { top: '50%', left: '70%' },
-            { top: '28%', left: '42%' },
-          ];
-          const pos = positions[i] || { top: '50%', left: '50%' };
-          return (
-            <button
-              key={farm.id}
-              onClick={() => setSelectedFarm(farm)}
-              className="absolute transform -translate-x-1/2 -translate-y-1/2 group"
-              style={{ top: pos.top, left: pos.left }}
-            >
-              <div className="relative">
-                <MapPin className="w-6 h-6 text-gold drop-shadow-lg group-hover:text-gold-light group-hover:scale-125 transition-all" />
-                <div className="absolute -bottom-6 left-1/2 -translate-x-1/2 whitespace-nowrap opacity-0 group-hover:opacity-100 transition-opacity">
-                  <span className="text-[10px] text-champagne/70 bg-forest-deep/80 px-2 py-0.5 rounded">
-                    {lang === 'ar' ? farm.nameAr : farm.nameEn}
-                  </span>
-                </div>
-              </div>
-            </button>
-          );
-        })}
+      {/* Google Maps embed of Oman */}
+      <div className="relative w-full rounded-2xl overflow-hidden border border-gold/20" style={{ height: '450px' }}>
+        <iframe
+          title="Map of Oman"
+          width="100%"
+          height="100%"
+          style={{ border: 0 }}
+          loading="lazy"
+          src="https://www.google.com/maps/embed/v1/place?key=AIzaSyBFw0Qbyq9zTFTd-tUY6dZWTgaQzuU17R8&q=Oman&zoom=6"
+        />
       </div>
 
       {/* Farm cards grid */}
