@@ -18,10 +18,10 @@ const HeroSection = () => {
           muted
           loop
           playsInline
-          className="absolute inset-0 w-full h-full object-cover opacity-20"
-          poster=""
+          className="absolute inset-0 w-full h-full object-cover opacity-30"
         >
-          <source src="https://cdn.coverr.co/videos/coverr-palm-trees-1584/1080p.mp4" type="video/mp4" />
+          <source src="https://videos.pexels.com/video-files/5765826/5765826-hd_1920_1080_30fps.mp4" type="video/mp4" />
+          <source src="https://videos.pexels.com/video-files/3571264/3571264-uhd_2560_1440_30fps.mp4" type="video/mp4" />
         </video>
         <div className="absolute inset-0 bg-gradient-to-b from-forest-deep/90 via-forest-deep/70 to-forest-deep/90 z-10" />
         <div className="absolute top-20 left-10 w-72 h-72 rounded-full bg-gold/5 blur-3xl animate-float z-0" />
