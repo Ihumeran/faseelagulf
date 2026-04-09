@@ -1,10 +1,8 @@
-import { useState, lazy, Suspense } from 'react';
+import { useState } from 'react';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { ChevronDown } from 'lucide-react';
 import FunFactsPopup from './FunFactsPopup';
-
-const DateScene3D = lazy(() => import('./DateScene3D'));
 
 const HeroSection = () => {
   const { t } = useLanguage();
