@@ -57,6 +57,14 @@ const HeroSection = () => {
           {t('hero.vision')}
         </p>
 
+        {/* Vision Section */}
+        <div className="max-w-2xl mx-auto mt-4 p-6 rounded-xl border border-gold/10 bg-forest-deep/40 backdrop-blur-sm opacity-0 animate-fade-in-up animate-delay-3">
+          <h3 className="text-xl font-cinzel font-bold text-gold mb-3">{t('hero.vision_title')}</h3>
+          <p className="text-sm md:text-base text-champagne/50 font-cormorant leading-relaxed">
+            {t('hero.vision_text')}
+          </p>
+        </div>
+
         {/* CTA Buttons */}
         <div className="flex flex-col sm:flex-row gap-4 justify-center opacity-0 animate-fade-in-up animate-delay-4">
           <button
