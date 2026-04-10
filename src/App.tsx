@@ -19,6 +19,7 @@ const App = () => (
       <Toaster />
       <Sonner />
       <LanguageProvider>
+        <CreditsButton />
         <BrowserRouter>
           <Routes>
             <Route path="/" element={<Index />} />
