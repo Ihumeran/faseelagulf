@@ -9,7 +9,7 @@ const CreditsButton = () => {
     <>
       <button
         onClick={() => setOpen(true)}
-        className="fixed top-4 right-4 z-50 flex items-center gap-2 px-4 py-2 rounded-full bg-gold text-forest-deep font-cinzel text-sm font-bold shadow-lg hover:bg-gold-light transition-all"
+        className="fixed top-20 right-4 z-50 flex items-center gap-2 px-4 py-2 rounded-full bg-gold text-forest-deep font-cinzel text-sm font-bold shadow-lg hover:bg-gold-light transition-all"
       >
         <Coins className="w-4 h-4" />
         Credits
