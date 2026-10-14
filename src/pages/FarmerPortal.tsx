@@ -10,7 +10,10 @@ import PalmVideoBackground from '@/components/PalmVideoBackground';
 import { analyzeDates, type Analysis } from '@/components/farmers/dateClassifier';
 import { toast } from 'sonner';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
-import { Camera, Upload, MapPin, Plus, Trash2, LogOut, ScanLine, BookOpen, Sprout, X, RefreshCw } from 'lucide-react';
+import { Camera, Upload, MapPin, Plus, Trash2, LogOut, ScanLine, BookOpen, Sprout, X, RefreshCw, Info } from 'lucide-react';
+import { STANDARDS, ROUTES, suggestion } from '@/components/farmers/routing';
+import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
 const VARIETIES = ['Khalas', 'Fard', 'Khasab', 'Naghal', 'Majdool', 'Khunaizi', 'Barni', 'Mabseli'];
 
@@ -69,7 +72,7 @@ const FarmerPortal = () => {
               </button>
             </div>
             <MyFarms userId={session.user.id} L={L} />
-            <Scanner L={L} />
+            <Scanner L={L} userId={session.user.id} />
             <StandardsHub L={L} />
           </>
         )}
@@ -174,7 +177,7 @@ const MyFarms = ({ userId, L }: { userId: string; L: LFn }) => {
   );
 };
 
-const Scanner = ({ L }: { L: LFn }) => {
+const Scanner = ({ L, userId }: { L: LFn; userId: string }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [camOn, setCamOn] = useState(false);
@@ -196,8 +199,24 @@ const Scanner = ({ L }: { L: LFn }) => {
   useEffect(() => stop, []);
 
   const STAGES = [L('Detecting dates…', 'جارٍ اكتشاف التمور…'), L('Classifying variety…', 'جارٍ تصنيف الصنف…'), L('Grading quality…', 'جارٍ تقييم الجودة…')];
+  const [answered, setAnswered] = useState<'yes' | 'no' | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [thanks, setThanks] = useState(false);
+  const respond = async (yes: boolean) => {
+    if (!result) return;
+    setSaving(true);
+    const r = ROUTES[result.grade];
+    const { error } = await supabase.from('batch_responses').insert({
+      user_id: userId, variety: result.variety, grade: STANDARDS[result.grade].title.en,
+      product_line: r.productLine.en, estimated_rate: r.rate, accepted: yes,
+    });
+    setSaving(false);
+    if (error) { toast.error(L('Could not save your response', 'تعذّر حفظ ردك')); return; }
+    setAnswered(yes ? 'yes' : 'no');
+    if (yes) setThanks(true);
+  };
   const analyze = async (blob: Blob) => {
-    setBusy(true); setResult(null); setStage(0); setPreview(URL.createObjectURL(blob));
+    setBusy(true); setResult(null); setAnswered(null); setStage(0); setPreview(URL.createObjectURL(blob));
     const res = analyzeDates(blob);
     for (let i = 1; i < 3; i++) { await new Promise(r => setTimeout(r, 800)); setStage(i); }
     await new Promise(r => setTimeout(r, 700));
@@ -296,21 +315,52 @@ const Scanner = ({ L }: { L: LFn }) => {
                 </div>
               </div>
               <div className="rounded-xl border border-gold/15 bg-forest-deep/40 p-4">
-                <p className="text-xs text-gold/60 uppercase">{L('Quality Grade', 'درجة الجودة')}</p>
-                <p className={`text-2xl ${G.tone}`}>{G.label} <span className="text-base font-mono text-champagne/50">{pct(result.gradeConf)}</span></p>
+                <div className="flex items-center gap-2">
+                  <p className="text-xs text-gold/60 uppercase">{L('Quality Grade', 'درجة الجودة')}</p>
+                  <Popover>
+                    <PopoverTrigger aria-label={L('Grade standard', 'معيار الدرجة')}><Info className="w-4 h-4 text-gold/70" /></PopoverTrigger>
+                    <PopoverContent className="text-sm">
+                      <p className="font-semibold mb-1">{L(STANDARDS[result.grade].title.en, STANDARDS[result.grade].title.ar)}</p>
+                      <p>{L(STANDARDS[result.grade].text.en, STANDARDS[result.grade].text.ar)}</p>
+                    </PopoverContent>
+                  </Popover>
+                </div>
+                <p className={`text-2xl ${G.tone}`}>{L(STANDARDS[result.grade].title.en, STANDARDS[result.grade].title.ar)} <span className="text-base font-mono text-champagne/50">{pct(result.gradeConf)}</span></p>
                 <div className="grid grid-cols-3 gap-2 mt-3 text-center text-xs">
                   <div><p className="text-champagne/40">{L('Blemish', 'العيوب')}</p><p className="font-mono text-champagne">{pct(result.metrics.blemish)}</p></div>
                   <div><p className="text-champagne/40">{L('Uniformity', 'التجانس')}</p><p className="font-mono text-champagne">{pct(result.metrics.uniformity)}</p></div>
                   <div><p className="text-champagne/40">{L('Est. size', 'الحجم')}</p><p className="font-mono text-champagne">{result.metrics.sizeMm}</p></div>
                 </div>
               </div>
+              <div className="rounded-xl border border-gold/15 bg-forest-deep/40 p-4 space-y-2">
+                <p className="text-xs text-gold/60 uppercase">{L('Commercial Destination', 'الوجهة التجارية')}</p>
+                <p className="text-champagne text-sm">{L(ROUTES[result.grade].destination.en, ROUTES[result.grade].destination.ar)}</p>
+                <p className="text-xs text-gold/60 uppercase pt-1">{L('Pits / Seeds', 'النوى')}</p>
+                <p className="text-champagne/80 text-sm">{L(ROUTES.pits.destination.en, ROUTES.pits.destination.ar)}</p>
+              </div>
               <div className="rounded-xl border border-gold/30 bg-gold/5 p-4 space-y-2">
                 <p className="text-xs text-gold/60 uppercase">{L('Sorting Advice', 'نصيحة الفرز')}</p>
                 <p className="text-champagne text-sm">{G.sort}</p>
-                <p className="text-xs text-gold/60 uppercase pt-1">{L('Sales Advice', 'نصيحة البيع')}</p>
-                <p className="text-champagne text-sm">{G.sell}</p>
+              </div>
+              <div className="rounded-xl border-2 border-gold/50 bg-gold/10 p-4 space-y-3">
+                <p className="text-gold font-cinzel tracking-wide">{L('Faseela Value-Addition Suggestion Box', 'صندوق اقتراحات القيمة المضافة من فصيلة')}</p>
+                <p className="text-champagne text-sm leading-relaxed">{suggestion(result.variety, result.grade, L('en', 'ar') === 'ar')}</p>
+                {answered ? (
+                  <p className="text-sm text-champagne/60">{answered === 'yes' ? L('Response saved: Yes', 'تم حفظ الرد: نعم') : L('Response saved: No', 'تم حفظ الرد: لا')}</p>
+                ) : (
+                  <div className="flex gap-3">
+                    <button disabled={saving} onClick={() => respond(true)} className="px-6 py-2 rounded-lg bg-gold text-accent-foreground text-sm">{L('Yes', 'نعم')}</button>
+                    <button disabled={saving} onClick={() => respond(false)} className="px-6 py-2 rounded-lg border border-gold/40 text-champagne text-sm">{L('No', 'لا')}</button>
+                  </div>
+                )}
               </div>
               <p className="text-xs text-champagne/30">{L('Simulated analysis based on colour & texture of your photo — for guidance only.', 'تحليل محاكى مبني على لون وملمس صورتك — للإرشاد فقط.')}</p>
+              <Dialog open={thanks} onOpenChange={setThanks}>
+                <DialogContent>
+                  <DialogHeader><DialogTitle>{L('Thank you!', 'شكراً لك!')}</DialogTitle></DialogHeader>
+                  <p className="text-sm">{L('Thank you! Our agricultural partnerships team has logged your batch. Faseela will reach out to you shortly to provide all services for collecting your dates, managing transport, and supplying your produce to our consumer platform or upcycling facilities.', 'شكراً لك! سجّل فريق الشراكات الزراعية لدينا دفعتك. ستتواصل معك فصيلة قريباً لتقديم جميع خدمات جمع تمورك وإدارة النقل وتوريد منتجك إلى منصتنا الاستهلاكية أو منشآت إعادة التدوير.')}</p>
+                </DialogContent>
+              </Dialog>
             </div>
           )}
         </div>
@@ -342,6 +392,25 @@ const StandardsHub = ({ L }: { L: LFn }) => {
   return (
     <section className={card}>
       <h3 className="text-xl text-champagne flex items-center gap-2 mb-5"><BookOpen className="w-5 h-5 text-gold" /> {L('GCC Quality Standards & Weight Guide', 'معايير الجودة الخليجية ودليل الأوزان')}</h3>
+      <div className="grid md:grid-cols-3 gap-3 mb-8">
+        {(['premium', 'standard', 'low'] as const).map(g => (
+          <div key={g} className="rounded-xl border border-gold/15 bg-forest-deep/40 p-4">
+            <p className="text-gold text-sm mb-1">{L(STANDARDS[g].title.en, STANDARDS[g].title.ar)}</p>
+            <p className="text-champagne/70 text-sm">{L(STANDARDS[g].text.en, STANDARDS[g].text.ar)}</p>
+          </div>
+        ))}
+      </div>
+      <h4 className="text-lg text-champagne mb-3">{L('Date Processing & Commercial Routing Matrix', 'مصفوفة معالجة التمور والتوجيه التجاري')}</h4>
+      <div className="grid md:grid-cols-2 gap-3 mb-8">
+        {Object.values(ROUTES).map(r => (
+          <div key={r.key} className="rounded-xl border border-gold/15 bg-forest-deep/40 p-4 space-y-1">
+            <p className="text-gold text-sm">{L(r.title.en, r.title.ar)}</p>
+            <p className="text-champagne/60 text-xs">{L(r.traits.en, r.traits.ar)}</p>
+            <p className="text-champagne text-sm"><span className="text-gold/70">{L('Destination: ', 'الوجهة: ')}</span>{L(r.destination.en, r.destination.ar)}</p>
+            <p className="text-xs font-mono text-champagne/50">{r.rate}</p>
+          </div>
+        ))}
+      </div>
       <div className="overflow-x-auto mb-8">
         <table className="w-full text-sm">
           <thead><tr className="text-gold/70 text-start"><th className="p-2 text-start">{L('Criterion', 'المعيار')}</th><th className="p-2 text-start">{L('Class 1', 'الدرجة الأولى')}</th><th className="p-2 text-start">{L('Class 2', 'الدرجة الثانية')}</th></tr></thead>
