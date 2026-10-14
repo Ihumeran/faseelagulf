@@ -14,6 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
+      batch_responses: {
+        Row: {
+          accepted: boolean
+          created_at: string
+          estimated_rate: string
+          grade: string
+          id: string
+          product_line: string
+          user_id: string
+          variety: string
+        }
+        Insert: {
+          accepted: boolean
+          created_at?: string
+          estimated_rate: string
+          grade: string
+          id?: string
+          product_line: string
+          user_id: string
+          variety: string
+        }
+        Update: {
+          accepted?: boolean
+          created_at?: string
+          estimated_rate?: string
+          grade?: string
+          id?: string
+          product_line?: string
+          user_id?: string
+          variety?: string
+        }
+        Relationships: []
+      }
       farms: {
         Row: {
           created_at: string
