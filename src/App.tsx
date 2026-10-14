@@ -9,6 +9,7 @@ import Auth from "./pages/Auth.tsx";
 import BuyerDashboard from "./pages/BuyerDashboard.tsx";
 import SellerDashboard from "./pages/SellerDashboard.tsx";
 import NotFound from "./pages/NotFound.tsx";
+import FarmerPortal from "./pages/FarmerPortal.tsx";
 import CreditsButton from "./components/CreditsButton.tsx";
 
 const queryClient = new QueryClient();
@@ -26,6 +27,7 @@ const App = () => (
             <Route path="/auth" element={<Auth />} />
             <Route path="/dashboard" element={<BuyerDashboard />} />
             <Route path="/seller" element={<SellerDashboard />} />
+            <Route path="/farmers" element={<FarmerPortal />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>
