@@ -14,7 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      farms: {
+        Row: {
+          created_at: string
+          details: string | null
+          id: string
+          latitude: number | null
+          longitude: number | null
+          name: string
+          user_id: string
+          varieties: string[]
+        }
+        Insert: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          name: string
+          user_id: string
+          varieties?: string[]
+        }
+        Update: {
+          created_at?: string
+          details?: string | null
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+          name?: string
+          user_id?: string
+          varieties?: string[]
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
