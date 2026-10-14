@@ -6,6 +6,8 @@ import { lovable } from '@/integrations/lovable/index';
 import { useLanguage } from '@/contexts/LanguageContext';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
+import PalmVideoBackground from '@/components/PalmVideoBackground';
+import { analyzeDates, type Analysis } from '@/components/farmers/dateClassifier';
 import { toast } from 'sonner';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { Camera, Upload, MapPin, Plus, Trash2, LogOut, ScanLine, BookOpen, Sprout, X, RefreshCw } from 'lucide-react';
@@ -13,26 +15,6 @@ import { Camera, Upload, MapPin, Plus, Trash2, LogOut, ScanLine, BookOpen, Sprou
 const VARIETIES = ['Khalas', 'Fard', 'Khasab', 'Naghal', 'Majdool', 'Khunaizi', 'Barni', 'Mabseli'];
 
 type Farm = { id: string; name: string; details: string | null; varieties: string[]; latitude: number | null; longitude: number | null };
-type ScanResult = { variety: string; confidence: number; grade: 'jumbo1' | 'medium2' | 'spoiled'; size: string };
-
-// ---- Mock AI API handlers (replace URLs with real model endpoints) ----
-const hashOf = async (blob: Blob) => {
-  const buf = new Uint8Array(await blob.slice(0, 4096).arrayBuffer());
-  let h = 0; for (const b of buf) h = (h * 31 + b) >>> 0; return h;
-};
-async function callVarietyAPI(image: Blob) {
-  await new Promise(r => setTimeout(r, 900));
-  const h = await hashOf(image);
-  return { variety: VARIETIES[h % VARIETIES.length], confidence: 0.82 + (h % 17) / 100 };
-}
-async function callQualityAPI(image: Blob) {
-  await new Promise(r => setTimeout(r, 700));
-  const h = (await hashOf(image)) >>> 3;
-  const grades = ['jumbo1', 'medium2', 'spoiled'] as const;
-  const grade = grades[h % 3];
-  const size = grade === 'jumbo1' ? '42–48 mm' : grade === 'medium2' ? '32–38 mm' : 'n/a';
-  return { grade, size };
-}
 
 const inputCls = 'w-full px-4 py-3 rounded-lg bg-forest-deep/50 border border-gold/20 text-champagne placeholder:text-champagne/30 focus:border-gold focus:outline-none text-sm';
 const card = 'bg-gradient-card border border-gold/20 rounded-2xl p-6 shadow-card';
@@ -56,12 +38,10 @@ const FarmerPortal = () => {
   };
 
   return (
-    <div className="min-h-screen bg-background" dir={isArabic ? 'rtl' : 'ltr'}>
+    <div className="relative min-h-screen bg-background isolate" dir={isArabic ? 'rtl' : 'ltr'}>
+      <PalmVideoBackground fixed opacity={0.3} />
       <Navbar />
-      <section className="relative pt-28 pb-12 overflow-hidden bg-gradient-hero">
-        <video autoPlay muted loop playsInline className="absolute inset-0 w-full h-full object-cover opacity-25">
-          <source src="https://videos.pexels.com/video-files/5765826/5765826-hd_1920_1080_30fps.mp4" type="video/mp4" />
-        </video>
+      <section className="relative pt-28 pb-16 md:pt-36 md:pb-20 overflow-hidden">
         <div className="relative container mx-auto px-4 text-center">
           <Sprout className="w-10 h-10 text-gold mx-auto mb-3" />
           <h1 className="text-4xl md:text-5xl font-bold text-champagne tracking-wider">{L("Farmers' Portal", 'بوابة المزارعين')}</h1>
@@ -69,7 +49,7 @@ const FarmerPortal = () => {
         </div>
       </section>
 
-      <main className="container mx-auto px-4 py-10 space-y-10">
+      <main className="relative container mx-auto px-4 py-10 space-y-10">
         {!ready ? null : !session ? (
           <div className={`${card} max-w-md mx-auto text-center space-y-4`}>
             <h2 className="text-2xl text-champagne">{L('Farmer Sign In', 'دخول المزارع')}</h2>
@@ -201,46 +181,73 @@ const Scanner = ({ L }: { L: LFn }) => {
   const [facing, setFacing] = useState<'environment' | 'user'>('environment');
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
-  const [result, setResult] = useState<ScanResult | null>(null);
+  const [stage, setStage] = useState(0);
+  const [result, setResult] = useState<Analysis | null>(null);
 
   const stop = () => { streamRef.current?.getTracks().forEach(t => t.stop()); streamRef.current = null; setCamOn(false); };
   const start = async (mode = facing) => {
     stop();
     try {
       const s = await navigator.mediaDevices.getUserMedia({ video: { facingMode: mode } });
-      streamRef.current = s; setCamOn(true);
+      streamRef.current = s; setCamOn(true); setResult(null); setPreview(null);
       setTimeout(() => { if (videoRef.current) videoRef.current.srcObject = s; }, 0);
     } catch { toast.error(L('Camera access denied or unavailable', 'تم رفض الوصول إلى الكاميرا')); }
   };
   useEffect(() => stop, []);
 
+  const STAGES = [L('Detecting dates…', 'جارٍ اكتشاف التمور…'), L('Classifying variety…', 'جارٍ تصنيف الصنف…'), L('Grading quality…', 'جارٍ تقييم الجودة…')];
   const analyze = async (blob: Blob) => {
-    setBusy(true); setResult(null); setPreview(URL.createObjectURL(blob));
-    const [v, q] = await Promise.all([callVarietyAPI(blob), callQualityAPI(blob)]);
-    setResult({ ...v, ...q }); setBusy(false);
+    setBusy(true); setResult(null); setStage(0); setPreview(URL.createObjectURL(blob));
+    const res = analyzeDates(blob);
+    for (let i = 1; i < 3; i++) { await new Promise(r => setTimeout(r, 800)); setStage(i); }
+    await new Promise(r => setTimeout(r, 700));
+    try { setResult(await res); } catch { toast.error(L('Could not read this image', 'تعذّر قراءة الصورة')); }
+    setBusy(false);
   };
   const capture = () => {
     const v = videoRef.current; if (!v) return;
     const c = document.createElement('canvas'); c.width = v.videoWidth; c.height = v.videoHeight;
     c.getContext('2d')?.drawImage(v, 0, 0);
-    c.toBlob(b => b && analyze(b), 'image/jpeg', 0.9);
+    c.toBlob(b => { if (b) { stop(); analyze(b); } }, 'image/jpeg', 0.92);
   };
 
-  const gradeInfo = result && {
-    jumbo1: { label: L('Jumbo — Class 1', 'جامبو — الدرجة الأولى'), advice: L('High Grade: Sell on the Faseela Gourmet Marketplace or for export.', 'درجة عالية: بِعها في سوق فصيلة الفاخر أو للتصدير.'), tone: 'text-gold' },
-    medium2: { label: L('Medium — Class 2', 'متوسط — الدرجة الثانية'), advice: L('Mid Grade: Sell for date paste, syrup and Faseela food products, or local retail.', 'درجة متوسطة: بِعها لمعجون ودبس التمر ومنتجات فصيلة الغذائية أو للبيع المحلي.'), tone: 'text-champagne' },
-    spoiled: { label: L('Low Quality / Spoiled', 'جودة منخفضة / تالف'), advice: L('Spoiled: Deposit in DATEBIN for bioethanol processing.', 'تالف: أودعها في DATEBIN لمعالجتها كوقود حيوي.'), tone: 'text-destructive' },
+  const G = result && {
+    premium: { label: L('Class 1 — Premium', 'الدرجة الأولى — ممتاز'), tone: 'text-gold', stroke: 'hsl(var(--gold))',
+      sort: L('Sort into Class 1 trays. Keep whole, unblemished fruit together; remove any loose-skin pieces.', 'افرزها في صواني الدرجة الأولى. اجمع الثمار السليمة معاً وأزل ذات القشرة المنفصلة.'),
+      sell: L('List on the Faseela Gourmet Marketplace or export in 1kg biodegradable gift boxes.', 'اعرضها في سوق فصيلة الفاخر أو صدّرها في علب هدايا قابلة للتحلل 1 كجم.') },
+    standard: { label: L('Class 2 — Standard', 'الدرجة الثانية — قياسي'), tone: 'text-champagne', stroke: 'hsl(var(--champagne))',
+      sort: L('Separate from premium stock. Re-check for bruising and dry in shade if moisture is high.', 'افصلها عن المخزون الممتاز. افحص الكدمات وجففها في الظل إذا كانت الرطوبة عالية.'),
+      sell: L('Sell for date paste, syrup and Faseela food products, or local retail in 5kg crates.', 'بِعها لمعجون ودبس التمر ومنتجات فصيلة الغذائية أو للبيع المحلي في صناديق 5 كجم.') },
+    low: { label: L('Low Grade / Spoiled', 'درجة منخفضة / تالف'), tone: 'text-destructive', stroke: 'hsl(var(--destructive))',
+      sort: L('Isolate immediately to prevent mould spreading to healthy stock.', 'اعزلها فوراً لمنع انتشار العفن إلى المخزون السليم.'),
+      sell: L('Deposit in DATEBIN for bioethanol processing; seeds can go to date-seed oil & coffee.', 'أودعها في DATEBIN لإنتاج الوقود الحيوي؛ ويمكن استخدام النوى لزيت وقهوة النوى.') },
   }[result.grade];
+  const pct = (x: number) => `${(x * 100).toFixed(1)}%`;
 
   return (
     <section className={card}>
       <h3 className="text-xl text-champagne flex items-center gap-2 mb-5"><ScanLine className="w-5 h-5 text-gold" /> {L('AI Date Variety & Quality Scanner', 'ماسح الأصناف والجودة بالذكاء الاصطناعي')}</h3>
       <div className="grid md:grid-cols-2 gap-6">
         <div className="space-y-3">
-          <div className="aspect-video rounded-xl bg-forest-deep/60 border border-gold/15 overflow-hidden flex items-center justify-center">
+          <div className="relative aspect-video rounded-xl bg-forest-deep/60 border border-gold/15 overflow-hidden flex items-center justify-center">
             {camOn ? <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
               : preview ? <img src={preview} alt="scan" className="w-full h-full object-cover" />
               : <Camera className="w-12 h-12 text-champagne/20" />}
+            {(camOn || busy) && (
+              <>
+                <div className="absolute inset-3 pointer-events-none">
+                  {['top-0 start-0 border-t-2 border-s-2', 'top-0 end-0 border-t-2 border-e-2', 'bottom-0 start-0 border-b-2 border-s-2', 'bottom-0 end-0 border-b-2 border-e-2'].map(c => <span key={c} className={`absolute w-6 h-6 border-gold ${c}`} />)}
+                </div>
+                <div className="scan-laser absolute inset-x-0 h-0.5 bg-gold shadow-[0_0_18px_4px_hsl(var(--gold)/0.7)] pointer-events-none" />
+                <div className="absolute inset-0 pointer-events-none opacity-20" style={{ backgroundImage: 'linear-gradient(hsl(var(--gold)/.4) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--gold)/.4) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
+              </>
+            )}
+            {busy && <div className="absolute bottom-2 start-2 px-2 py-1 rounded bg-background/70 text-gold text-xs font-mono">{STAGES[stage]}</div>}
+            {result && G && result.boxes.map((b, i) => (
+              <div key={i} className="box-in absolute rounded-sm border-2" style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%`, borderColor: G.stroke, animationDelay: `${i * 90}ms`, boxShadow: `0 0 10px ${G.stroke}` }}>
+                <span className="absolute -top-5 start-0 px-1.5 text-[10px] font-mono whitespace-nowrap rounded-sm bg-background/80" style={{ color: G.stroke }}>{b.label} {pct(b.conf)}</span>
+              </div>
+            ))}
           </div>
           <div className="flex flex-wrap gap-2">
             {!camOn ? (
@@ -254,30 +261,57 @@ const Scanner = ({ L }: { L: LFn }) => {
             )}
             <label className="flex items-center gap-1 px-4 py-2 rounded-lg border border-gold/30 text-champagne text-sm cursor-pointer">
               <Upload className="w-4 h-4" /> {L('Upload Photo', 'رفع صورة')}
-              <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) { stop(); analyze(f); } }} />
+              <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) { stop(); analyze(f); } e.target.value = ''; }} />
             </label>
           </div>
         </div>
         <div className="space-y-3">
-          {busy && <p className="text-gold animate-pulse">{L('Analyzing with AI models...', 'جارٍ التحليل بالذكاء الاصطناعي...')}</p>}
-          {!busy && !result && <p className="text-champagne/40">{L('Scan or upload a photo of your dates to get variety, grade and sales advice.', 'افحص أو ارفع صورة لتمورك لمعرفة الصنف والدرجة ونصيحة البيع.')}</p>}
-          {result && gradeInfo && (
-            <>
+          {busy && (
+            <div className="space-y-2">
+              {STAGES.map((s, i) => (
+                <div key={s} className={`flex items-center gap-2 text-sm transition-opacity ${i <= stage ? 'opacity-100' : 'opacity-30'}`}>
+                  <span className={`w-2 h-2 rounded-full ${i < stage ? 'bg-gold' : i === stage ? 'bg-gold animate-pulse' : 'bg-champagne/30'}`} />
+                  <span className="text-champagne/80">{s}</span>
+                </div>
+              ))}
+            </div>
+          )}
+          {!busy && !result && <p className="text-champagne/40">{L('Scan or upload a photo of your dates to get variety, grade and sorting & sales advice.', 'افحص أو ارفع صورة لتمورك لمعرفة الصنف والدرجة ونصائح الفرز والبيع.')}</p>}
+          {result && G && (
+            <div className="space-y-3 animate-fade-in-up">
               <div className="rounded-xl border border-gold/15 bg-forest-deep/40 p-4">
-                <p className="text-xs text-gold/60 uppercase">{L('Detected Variety', 'الصنف المكتشف')}</p>
-                <p className="text-2xl text-champagne">{result.variety} <span className="text-sm text-champagne/40">{Math.round(result.confidence * 100)}%</span></p>
+                <div className="flex justify-between items-baseline">
+                  <p className="text-xs text-gold/60 uppercase">{L('Detected Variety', 'الصنف المكتشف')}</p>
+                  <p className="text-xs text-champagne/40">{result.boxes.length} {L('dates detected', 'تمرة مكتشفة')}</p>
+                </div>
+                <p className="text-2xl text-champagne">{result.variety} <span className="text-base text-gold font-mono">{pct(result.varietyConf)}</span></p>
+                <div className="mt-3 space-y-1.5">
+                  {(Object.entries(result.scores) as [string, number][]).sort((a, b) => b[1] - a[1]).map(([k, v]) => (
+                    <div key={k} className="flex items-center gap-2 text-xs">
+                      <span className="w-14 text-champagne/60">{k}</span>
+                      <div className="flex-1 h-1.5 rounded-full bg-champagne/10 overflow-hidden"><div className="h-full bg-gold transition-all duration-700" style={{ width: pct(v) }} /></div>
+                      <span className="w-12 text-end font-mono text-champagne/50">{pct(v)}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
               <div className="rounded-xl border border-gold/15 bg-forest-deep/40 p-4">
-                <p className="text-xs text-gold/60 uppercase">{L('Size & Grade', 'الحجم والدرجة')}</p>
-                <p className={`text-2xl ${gradeInfo.tone}`}>{gradeInfo.label}</p>
-                <p className="text-sm text-champagne/40">{result.size}</p>
+                <p className="text-xs text-gold/60 uppercase">{L('Quality Grade', 'درجة الجودة')}</p>
+                <p className={`text-2xl ${G.tone}`}>{G.label} <span className="text-base font-mono text-champagne/50">{pct(result.gradeConf)}</span></p>
+                <div className="grid grid-cols-3 gap-2 mt-3 text-center text-xs">
+                  <div><p className="text-champagne/40">{L('Blemish', 'العيوب')}</p><p className="font-mono text-champagne">{pct(result.metrics.blemish)}</p></div>
+                  <div><p className="text-champagne/40">{L('Uniformity', 'التجانس')}</p><p className="font-mono text-champagne">{pct(result.metrics.uniformity)}</p></div>
+                  <div><p className="text-champagne/40">{L('Est. size', 'الحجم')}</p><p className="font-mono text-champagne">{result.metrics.sizeMm}</p></div>
+                </div>
               </div>
-              <div className="rounded-xl border border-gold/30 bg-gold/5 p-4">
-                <p className="text-xs text-gold/60 uppercase">{L('Sales Advice', 'نصيحة البيع')}</p>
-                <p className="text-champagne">{gradeInfo.advice}</p>
+              <div className="rounded-xl border border-gold/30 bg-gold/5 p-4 space-y-2">
+                <p className="text-xs text-gold/60 uppercase">{L('Sorting Advice', 'نصيحة الفرز')}</p>
+                <p className="text-champagne text-sm">{G.sort}</p>
+                <p className="text-xs text-gold/60 uppercase pt-1">{L('Sales Advice', 'نصيحة البيع')}</p>
+                <p className="text-champagne text-sm">{G.sell}</p>
               </div>
-              <p className="text-xs text-champagne/30">{L('Demo results — connect the real AI models to get live analysis.', 'نتائج تجريبية — اربط نماذج الذكاء الاصطناعي الحقيقية للتحليل المباشر.')}</p>
-            </>
+              <p className="text-xs text-champagne/30">{L('Simulated analysis based on colour & texture of your photo — for guidance only.', 'تحليل محاكى مبني على لون وملمس صورتك — للإرشاد فقط.')}</p>
+            </div>
           )}
         </div>
       </div>
