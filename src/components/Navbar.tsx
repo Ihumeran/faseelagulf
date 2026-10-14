@@ -52,6 +52,12 @@ const Navbar = () => {
             <Globe className="w-4 h-4" />
             {lang === 'en' ? 'العربية' : 'English'}
           </button>
+          <button
+            onClick={() => navigate('/farmers')}
+            className="text-gold hover:text-gold-light transition-colors text-sm tracking-wider uppercase font-cormorant"
+          >
+            {isArabic ? 'بوابة المزارعين' : "Farmers' Portal"}
+          </button>
           <div className="flex items-center gap-2">
             <button
               onClick={() => navigate('/auth')}
@@ -92,6 +98,12 @@ const Navbar = () => {
           >
             <Globe className="w-4 h-4" />
             {lang === 'en' ? 'العربية' : 'English'}
+          </button>
+          <button
+            onClick={() => { navigate('/farmers'); setOpen(false); }}
+            className="block w-full text-start text-gold py-2 tracking-wider uppercase font-cormorant"
+          >
+            {isArabic ? 'بوابة المزارعين' : "Farmers' Portal"}
           </button>
           <div className="flex gap-2 pt-2">
             <button
