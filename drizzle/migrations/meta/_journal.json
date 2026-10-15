@@ -8,6 +8,13 @@
       "when": 1791957152015,
       "tag": "0000_create_batch_responses",
       "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792039301285,
+      "tag": "0001_farms_public_read",
+      "breakpoints": true
     }
   ]
 }
