@@ -1,3 +1,4 @@
+import OmanMap from '@/components/OmanMap';
 import { useEffect, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Session } from '@supabase/supabase-js';
@@ -19,7 +20,7 @@ import { STANDARDS, ROUTES, suggestion } from '@/components/farmers/routing';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 
-const VARIETIES = ['Khalas', 'Fard', 'Khasab', 'Naghal', 'Majdool', 'Khunaizi', 'Barni', 'Mabseli'];
+const VARIETIES = ['Khalas', 'Fard', 'Khasab', 'Naghal', 'Mejdool', 'Khunaizi', 'Barni', 'Mabseli'];
 
 type Farm = { id: string; name: string; details: string | null; varieties: string[]; latitude: number | null; longitude: number | null };
 
@@ -100,7 +101,7 @@ const MyFarms = ({ userId, L }: { userId: string; L: LFn }) => {
   const [saving, setSaving] = useState(false);
 
   const load = async () => {
-    const { data, error } = await supabase.from('farms').select('*').order('created_at', { ascending: false });
+    const { data, error } = await supabase.from('farms').select('*').eq('user_id', userId).order('created_at', { ascending: false });
     if (error) toast.error(error.message); else setFarms(data as Farm[]);
   };
   useEffect(() => { load(); }, []);
@@ -133,6 +134,7 @@ const MyFarms = ({ userId, L }: { userId: string; L: LFn }) => {
         <h3 className="text-xl text-champagne flex items-center gap-2"><MapPin className="w-5 h-5 text-gold" /> {L('My Farms', 'مزارعي')}</h3>
         <Button variant="ghost" onClick={() => setOpen(true)} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-gold text-accent-foreground text-sm shadow-gold"><Plus className="w-4 h-4" /> {L('Add Farm', 'إضافة مزرعة')}</Button>
       </div>
+      <div className="mb-5"><OmanMap height={300} /></div>
       {farms.length === 0 ? (
         <p className="text-champagne/40">{L('No farms yet. Add your first farm.', 'لا توجد مزارع بعد. أضف مزرعتك الأولى.')}</p>
       ) : (
@@ -140,8 +142,7 @@ const MyFarms = ({ userId, L }: { userId: string; L: LFn }) => {
           {farms.map(f => (
             <div key={f.id} className="rounded-lg border border-gold/15 bg-forest-deep/40 overflow-hidden">
               {f.latitude != null && (
-                <iframe title={f.name} className="w-full h-40 border-0" loading="lazy"
-                  src={`https://maps.google.com/maps?q=${f.latitude},${f.longitude}&z=14&output=embed`} />
+                <OmanMap lat={f.latitude} lng={f.longitude} height={180} title={f.name} />
               )}
               <div className="p-4 space-y-2">
                 <div className="flex justify-between">
@@ -161,6 +162,7 @@ const MyFarms = ({ userId, L }: { userId: string; L: LFn }) => {
         <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur flex items-center justify-center p-4">
           <div className={`${dialogCard} w-full max-w-lg space-y-4`}>
             <div className="flex justify-between"><h4 className="text-xl text-champagne">{L('Add Farm', 'إضافة مزرعة')}</h4><Button variant="ghost" onClick={() => setOpen(false)}><X className="w-5 h-5 text-champagne/50" /></Button></div>
+            <OmanMap height={200} title="Add farm location" />
             <input className={inputCls} placeholder={L('Farm name', 'اسم المزرعة')} value={name} onChange={e => setName(e.target.value)} />
             <textarea className={inputCls} rows={3} placeholder={L('Farm details (size, trees, irrigation...)', 'تفاصيل المزرعة (المساحة، الأشجار، الري...)')} value={details} onChange={e => setDetails(e.target.value)} />
             <div>

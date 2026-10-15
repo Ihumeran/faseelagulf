@@ -1,20 +1,25 @@
 // Client-side heuristic date classifier (simulation). Analyses real pixel data from
 // the image: colour, brightness, texture and blemish/mould ratios.
 
-export type Variety = 'Khalas' | 'Fard' | 'Khasab' | 'Naghal';
+export type Variety = 'Khalas' | 'Khasab' | 'Mejdool' | 'Fard' | 'Barni' | 'Naghal';
 export type Grade = 'premium' | 'standard' | 'low';
 export type Box = { x: number; y: number; w: number; h: number; label: string; conf: number; grade: Grade };
 export type Analysis = {
   variety: Variety; varietyConf: number; scores: Record<Variety, number>;
   grade: Grade; gradeConf: number; boxes: Box[];
-  metrics: { brightness: number; saturation: number; blemish: number; mould: number; uniformity: number; sizeMm: string };
+  metrics: { brightness: number; saturation: number; blemish: number; mould: number; uniformity: number; sizeMm: string; aspect: number; wrinkle: number };
 };
 
-const PROFILES: Record<Variety, { h: number; s: number; v: number }> = {
-  Khalas: { h: 32, s: 0.62, v: 0.55 }, // golden amber
-  Fard: { h: 15, s: 0.55, v: 0.22 },   // very dark brown/black
-  Khasab: { h: 8, s: 0.6, v: 0.36 },   // reddish brown
-  Naghal: { h: 40, s: 0.55, v: 0.7 },  // light yellow-tan
+// Each variety: colour (h/s/v), shape (aspect = length/width), skin texture (wrinkle 0 smooth – 1 wrinkled),
+// relative size (0 small – 1 jumbo). Darkness alone never decides grade — brightness is judged against
+// the variety's own expected tone.
+export const PROFILES: Record<Variety, { h: number; s: number; v: number; aspect: number; wrinkle: number; size: number }> = {
+  Khalas:  { h: 32, s: 0.62, v: 0.55, aspect: 1.45, wrinkle: 0.25, size: 0.55 }, // golden amber, smooth, oval
+  Khasab:  { h: 8,  s: 0.60, v: 0.36, aspect: 1.35, wrinkle: 0.35, size: 0.50 }, // reddish brown, roundish
+  Mejdool: { h: 14, s: 0.50, v: 0.28, aspect: 1.55, wrinkle: 0.75, size: 0.95 }, // dark amber-brown, big, deeply wrinkled
+  Fard:    { h: 16, s: 0.45, v: 0.18, aspect: 1.85, wrinkle: 0.30, size: 0.45 }, // near-black, long & slender, glossy
+  Barni:   { h: 20, s: 0.55, v: 0.30, aspect: 1.20, wrinkle: 0.45, size: 0.40 }, // dark brown, short & round
+  Naghal:  { h: 40, s: 0.55, v: 0.70, aspect: 1.40, wrinkle: 0.15, size: 0.40 }, // light yellow-tan, smooth
 };
 
 const rgb2hsv = (r: number, g: number, b: number) => {
@@ -50,31 +55,65 @@ export async function analyzeDates(blob: Blob): Promise<Analysis> {
     mask[i] = 1; n++;
     const hh = h >= 345 ? h - 360 : h;
     sh += hh; ss += s; sv += v; sv2 += v * v;
-    if (v < 0.1 || (s < 0.3 && v < 0.3)) blem++;
   }
   const cov = n / (W * H);
   const mean = n ? { h: sh / n, s: ss / n, v: sv / n } : { h: 25, s: 0.5, v: 0.4 };
   const variance = n ? Math.max(0, sv2 / n - mean.v * mean.v) : 0.05;
-  const blemish = n ? blem / n : 0.3;
   const mouldR = Math.min(1, mould / (W * H));
 
-  // Variety: softmax over distance to colour profiles
-  const dist = (p: { h: number; s: number; v: number }) =>
-    Math.hypot((mean.h - p.h) / 18, (mean.s - p.s) / 0.35, (mean.v - p.v) / 0.18);
-  const raw = (Object.keys(PROFILES) as Variety[]).map(k => [k, Math.exp(-dist(PROFILES[k]) * 1.6)] as const);
+  // Skin texture: local brightness edges inside the date mask (wrinkles create many fine edges)
+  let edges = 0, pairs = 0;
+  const lum = (i: number) => (px[i * 4] + px[i * 4 + 1] + px[i * 4 + 2]) / 765;
+  for (let y = 0; y < H - 1; y++) for (let x = 0; x < W - 1; x++) {
+    const i = y * W + x; if (!mask[i] || !mask[i + 1] || !mask[i + W]) continue;
+    pairs++; if (Math.abs(lum(i) - lum(i + 1)) + Math.abs(lum(i) - lum(i + W)) > 0.08) edges++;
+  }
+  const wrinkle = pairs ? Math.min(1, (edges / pairs) * 2.2) : 0.3;
+
+  // Defects judged relative to the fruit's own tone: pixels much darker than the mean (spots/holes)
+  // or greyish/desaturated patches (souring). A uniformly dark Fard/Mejdool/Barni is NOT a defect.
+  for (let i = 0; i < W * H; i++) {
+    if (!mask[i]) continue;
+    const { s, v } = rgb2hsv(px[i * 4], px[i * 4 + 1], px[i * 4 + 2]);
+    if (v < mean.v * 0.45 || s < mean.s * 0.45) blem++;
+  }
+  const blemish = n ? blem / n : 0.3;
+
+  // Shape & size from the largest blob (computed below), so compute boxes first
+  const boxesRaw = findBlobs(mask, W, H);
+  const main = boxesRaw[0];
+  const aspect = main ? Math.max(main.w * W, main.h * H) / Math.max(1, Math.min(main.w * W, main.h * H)) : 1.45;
+  const sizeRel = main ? Math.min(1, Math.sqrt(main.w * main.h) / Math.max(1, Math.sqrt(boxesRaw.length)) * 1.6) : 0.5;
+
+  const dist = (p: typeof PROFILES[Variety]) =>
+    Math.hypot((mean.h - p.h) / 14, (mean.s - p.s) / 0.3, (mean.v - p.v) / 0.12,
+      (Math.min(aspect, 2.4) - p.aspect) / 0.3, (wrinkle - p.wrinkle) / 0.25, (sizeRel - p.size) / 0.4);
+  const raw = (Object.keys(PROFILES) as Variety[]).map(k => [k, Math.exp(-dist(PROFILES[k]) * 1.2)] as const);
   const tot = raw.reduce((a, [, x]) => a + x, 0);
   const scores = Object.fromEntries(raw.map(([k, x]) => [k, x / tot])) as Record<Variety, number>;
   const [variety, top] = raw.reduce((a, b) => (b[1] > a[1] ? b : a));
-  const varietyConf = Math.min(0.989, 0.78 + (top / tot) * 0.2 + Math.min(cov, 0.5) * 0.05);
+  const varietyConf = Math.min(0.989, 0.72 + (top / tot) * 0.26 + Math.min(cov, 0.5) * 0.05);
 
-  // Grade: blemish, mould, texture uniformity
-  const uniformity = Math.max(0, 1 - Math.sqrt(variance) * 3);
-  const defect = blemish * 1.4 + mouldR * 6 + (1 - uniformity) * 0.35 + (cov < 0.08 ? 0.3 : 0);
+  // Grade: defects + mould + uniformity relative to the variety's expected tone.
+  // Wrinkles are expected for Mejdool, so only wrinkling beyond the variety norm counts as dryness.
+  const prof = PROFILES[variety];
+  const uniformity = Math.max(0, 1 - Math.sqrt(variance) / Math.max(0.15, prof.v) * 0.9);
+  const dryness = Math.max(0, wrinkle - prof.wrinkle - 0.15);
+  const defect = blemish * 1.6 + mouldR * 6 + (1 - uniformity) * 0.35 + dryness * 0.8 + (cov < 0.08 ? 0.3 : 0);
   const grade: Grade = defect < 0.32 ? 'premium' : defect < 0.6 ? 'standard' : 'low';
   const margin = grade === 'premium' ? 0.32 - defect : grade === 'standard' ? Math.min(defect - 0.32, 0.6 - defect) : defect - 0.6;
   const gradeConf = Math.min(0.987, 0.86 + Math.min(margin, 0.3) * 0.4);
 
-  // Bounding boxes: connected components on a coarse grid
+  const boxes: Box[] = boxesRaw.map(b => ({ ...b, label: variety, conf: 0, grade }));
+  const final = (boxes.length ? boxes.slice(0, 8) : [{ x: 0.3, y: 0.25, w: 0.4, h: 0.5, label: variety, conf: 0, grade }])
+    .map((b, i) => ({ ...b, conf: Math.max(0.81, varietyConf - i * 0.013 - (b.w * b.h < 0.02 ? 0.04 : 0)) }));
+
+  const sizeMm = grade === 'premium' ? '42–48 mm' : grade === 'standard' ? '34–40 mm' : '< 32 mm';
+  return { variety, varietyConf, scores, grade, gradeConf, boxes: final,
+    metrics: { brightness: mean.v, saturation: mean.s, blemish, mould: mouldR, uniformity, sizeMm, aspect, wrinkle } };
+}
+
+function findBlobs(mask: Uint8Array, W: number, H: number) {
   const G = 8, gw = Math.ceil(W / G), gh = Math.ceil(H / G);
   const cell = new Uint8Array(gw * gh);
   for (let gy = 0; gy < gh; gy++) for (let gx = 0; gx < gw; gx++) {
@@ -82,7 +121,7 @@ export async function analyzeDates(blob: Blob): Promise<Analysis> {
     for (let y = gy * G; y < Math.min(H, gy * G + G); y++) for (let x = gx * G; x < Math.min(W, gx * G + G); x++) { t++; k += mask[y * W + x]; }
     cell[gy * gw + gx] = k / t > 0.45 ? 1 : 0;
   }
-  const seen = new Uint8Array(gw * gh); const boxes: Box[] = [];
+  const seen = new Uint8Array(gw * gh); const out: { x: number; y: number; w: number; h: number }[] = [];
   for (let i = 0; i < cell.length; i++) {
     if (!cell[i] || seen[i]) continue;
     let x0 = 1e9, y0 = 1e9, x1 = -1, y1 = -1, cnt = 0; const st = [i]; seen[i] = 1;
@@ -94,13 +133,7 @@ export async function analyzeDates(blob: Blob): Promise<Analysis> {
         if (nx >= 0 && ny >= 0 && nx < gw && ny < gh && cell[q] && !seen[q]) { seen[q] = 1; st.push(q); }
       }
     }
-    if (cnt >= 3) boxes.push({ x: x0 / gw, y: y0 / gh, w: (x1 - x0 + 1) / gw, h: (y1 - y0 + 1) / gh, label: variety, conf: 0, grade });
+    if (cnt >= 3) out.push({ x: x0 / gw, y: y0 / gh, w: (x1 - x0 + 1) / gw, h: (y1 - y0 + 1) / gh });
   }
-  boxes.sort((a, b) => b.w * b.h - a.w * a.h);
-  const final = (boxes.length ? boxes.slice(0, 8) : [{ x: 0.3, y: 0.25, w: 0.4, h: 0.5, label: variety, conf: 0, grade }])
-    .map((b, i) => ({ ...b, conf: Math.max(0.81, varietyConf - i * 0.013 - (b.w * b.h < 0.02 ? 0.04 : 0)) }));
-
-  const sizeMm = grade === 'premium' ? '42–48 mm' : grade === 'standard' ? '34–40 mm' : '< 32 mm';
-  return { variety, varietyConf, scores, grade, gradeConf, boxes: final,
-    metrics: { brightness: mean.v, saturation: mean.s, blemish, mould: mouldR, uniformity, sizeMm } };
+  return out.sort((a, b) => b.w * b.h - a.w * a.h);
 }

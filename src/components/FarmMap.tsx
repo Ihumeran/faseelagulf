@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { supabase } from '@/integrations/supabase/client';
+import OmanMap from './OmanMap';
 import { useLanguage } from '@/contexts/LanguageContext';
 import { farms, Farm } from '@/data/farms';
 import { MapPin, X } from 'lucide-react';
@@ -8,6 +10,19 @@ const FarmMap = () => {
   const { lang, t } = useLanguage();
   const [selectedFarm, setSelectedFarm] = useState<Farm | null>(null);
   const [buyingFarm, setBuyingFarm] = useState<Farm | null>(null);
+  const [community, setCommunity] = useState<Farm[]>([]);
+
+  // Farms registered by farmers in the Farmers' Portal
+  useEffect(() => {
+    supabase.from('farms').select('id,name,details,varieties,latitude,longitude').order('created_at', { ascending: false })
+      .then(({ data }) => setCommunity((data ?? []).map(f => ({
+        id: f.id, nameEn: f.name, nameAr: f.name, regionEn: 'Partner farm', regionAr: 'مزرعة شريكة',
+        descEn: f.details ?? 'Local farm on Faseela', descAr: f.details ?? 'مزرعة محلية على فصيلة',
+        lat: f.latitude ?? 23.6, lng: f.longitude ?? 58.4,
+        dateTypes: f.varieties.map(v => ({ nameEn: v, nameAr: v, emoji: '🌴' })), pricePerKg: 3.5,
+      }))));
+  }, []);
+  const allFarms = [...community, ...farms];
 
   return (
     <div className="space-y-8">
@@ -15,21 +30,11 @@ const FarmMap = () => {
         {t('dates.title')}
       </h2>
 
-      {/* Google Maps embed of Oman */}
-      <div className="relative w-full rounded-2xl overflow-hidden border border-gold/20" style={{ height: '450px' }}>
-        <iframe
-          title="Map of Oman"
-          width="100%"
-          height="100%"
-          style={{ border: 0 }}
-          loading="lazy"
-          src="https://www.google.com/maps/embed/v1/place?key=AIzaSyBFw0Qbyq9zTFTd-tUY6dZWTgaQzuU17R8&q=Oman&zoom=6"
-        />
-      </div>
+      <OmanMap />
 
       {/* Farm cards grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-        {farms.map(farm => {
+        {allFarms.map(farm => {
           const name = lang === 'ar' ? farm.nameAr : farm.nameEn;
           const region = lang === 'ar' ? farm.regionAr : farm.regionEn;
           const desc = lang === 'ar' ? farm.descAr : farm.descEn;
@@ -81,14 +86,7 @@ const FarmMap = () => {
 
             {/* Embedded map */}
             <div className="w-full h-48 rounded-lg overflow-hidden border border-gold/10 mb-4">
-              <iframe
-                title="Farm Location"
-                width="100%"
-                height="100%"
-                style={{ border: 0 }}
-                loading="lazy"
-                src={`https://www.google.com/maps/embed/v1/place?key=AIzaSyBFw0Qbyq9zTFTd-tUY6dZWTgaQzuU17R8&q=${selectedFarm.lat},${selectedFarm.lng}&zoom=12`}
-              />
+              <OmanMap lat={selectedFarm.lat} lng={selectedFarm.lng} height={192} title="Farm Location" />
             </div>
 
             <div className="mb-4">
