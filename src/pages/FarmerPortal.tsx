@@ -61,7 +61,7 @@ const FarmerPortal = () => {
       <main className="relative container mx-auto px-4 py-10 space-y-10">
         {!ready ? null : !session ? (
           <div className={`${dialogCard} max-w-md mx-auto text-center space-y-4`}>
-            <h2 className="text-2xl text-champagne">{L('Farmer Sign In', 'دخول المزارع')}</h2>
+            <h2 className="min-w-0 max-w-full break-words text-2xl text-champagne">{L('Farmer Sign In', 'دخول المزارع')}</h2>
             <p className="text-champagne/50">{L('Sign in or create your farmer account with Google.', 'سجّل الدخول أو أنشئ حسابك عبر Google.')}</p>
             <Button variant="ghost" onClick={signIn} className="w-full py-3 rounded-lg bg-gold text-accent-foreground font-cinzel tracking-wider text-sm hover:bg-gold-light shadow-gold">
               {L('Continue with Google', 'المتابعة باستخدام Google')}
@@ -70,8 +70,8 @@ const FarmerPortal = () => {
         ) : (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <h2 className="text-2xl text-champagne">
-                {L('Welcome', 'مرحباً')}, <span className="text-gold">{session.user.user_metadata?.full_name ?? session.user.email}</span>
+              <h2 className="min-w-0 max-w-full break-words text-2xl text-champagne">
+                {L('Welcome', 'مرحباً')}, <span className="text-gold [overflow-wrap:anywhere]">{session.user.user_metadata?.full_name ?? session.user.email}</span>
               </h2>
               <Button variant="ghost" onClick={async () => { await supabase.auth.signOut(); navigate('/farmers'); }} className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gold/30 text-champagne/70 hover:text-champagne text-sm">
                 <LogOut className="w-4 h-4" /> {L('Sign out', 'خروج')}
