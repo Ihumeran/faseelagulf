@@ -9,6 +9,10 @@ import Footer from '@/components/Footer';
 import PalmVideoBackground from '@/components/PalmVideoBackground';
 import { analyzeDates, type Analysis } from '@/components/farmers/dateClassifier';
 import { toast } from 'sonner';
+import { Button } from '@/components/ui/button';
+import { batchResponse } from '@/components/farmers/batchResponse';
+import type { Tables } from '@/integrations/supabase/types';
+import faseelaLogo from '@/assets/faseela-logo.jpg';
 import { BarChart, Bar, XAxis, YAxis, Tooltip, ResponsiveContainer, CartesianGrid } from 'recharts';
 import { Camera, Upload, MapPin, Plus, Trash2, LogOut, ScanLine, BookOpen, Sprout, X, RefreshCw, Info } from 'lucide-react';
 import { STANDARDS, ROUTES, suggestion } from '@/components/farmers/routing';
@@ -20,7 +24,8 @@ const VARIETIES = ['Khalas', 'Fard', 'Khasab', 'Naghal', 'Majdool', 'Khunaizi', 
 type Farm = { id: string; name: string; details: string | null; varieties: string[]; latitude: number | null; longitude: number | null };
 
 const inputCls = 'w-full px-4 py-3 rounded-lg bg-forest-deep/50 border border-gold/20 text-champagne placeholder:text-champagne/30 focus:border-gold focus:outline-none text-sm';
-const card = 'bg-gradient-card border border-gold/20 rounded-2xl p-6 shadow-card';
+const card = 'border-t border-gold/20 py-8';
+const dialogCard = 'bg-gradient-card border border-gold/20 rounded-lg p-6 shadow-card';
 
 const FarmerPortal = () => {
   const { isArabic } = useLanguage();
@@ -28,6 +33,7 @@ const FarmerPortal = () => {
   const navigate = useNavigate();
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
+  const [responseVersion, setResponseVersion] = useState(0);
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
@@ -54,12 +60,12 @@ const FarmerPortal = () => {
 
       <main className="relative container mx-auto px-4 py-10 space-y-10">
         {!ready ? null : !session ? (
-          <div className={`${card} max-w-md mx-auto text-center space-y-4`}>
+          <div className={`${dialogCard} max-w-md mx-auto text-center space-y-4`}>
             <h2 className="text-2xl text-champagne">{L('Farmer Sign In', 'دخول المزارع')}</h2>
             <p className="text-champagne/50">{L('Sign in or create your farmer account with Google.', 'سجّل الدخول أو أنشئ حسابك عبر Google.')}</p>
-            <button onClick={signIn} className="w-full py-3 rounded-lg bg-gold text-accent-foreground font-cinzel tracking-wider text-sm hover:bg-gold-light shadow-gold">
+            <Button variant="ghost" onClick={signIn} className="w-full py-3 rounded-lg bg-gold text-accent-foreground font-cinzel tracking-wider text-sm hover:bg-gold-light shadow-gold">
               {L('Continue with Google', 'المتابعة باستخدام Google')}
-            </button>
+            </Button>
           </div>
         ) : (
           <>
@@ -67,12 +73,13 @@ const FarmerPortal = () => {
               <h2 className="text-2xl text-champagne">
                 {L('Welcome', 'مرحباً')}, <span className="text-gold">{session.user.user_metadata?.full_name ?? session.user.email}</span>
               </h2>
-              <button onClick={async () => { await supabase.auth.signOut(); navigate('/farmers'); }} className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gold/30 text-champagne/70 hover:text-champagne text-sm">
+              <Button variant="ghost" onClick={async () => { await supabase.auth.signOut(); navigate('/farmers'); }} className="flex items-center gap-2 px-4 py-2 rounded-lg border border-gold/30 text-champagne/70 hover:text-champagne text-sm">
                 <LogOut className="w-4 h-4" /> {L('Sign out', 'خروج')}
-              </button>
+              </Button>
             </div>
             <MyFarms userId={session.user.id} L={L} />
-            <Scanner L={L} userId={session.user.id} />
+            <Scanner L={L} userId={session.user.id} onResponseSaved={() => setResponseVersion(v => v + 1)} />
+            <ResponseHistory L={L} userId={session.user.id} version={responseVersion} />
             <StandardsHub L={L} />
           </>
         )}
@@ -124,14 +131,14 @@ const MyFarms = ({ userId, L }: { userId: string; L: LFn }) => {
     <section className={card}>
       <div className="flex items-center justify-between mb-5">
         <h3 className="text-xl text-champagne flex items-center gap-2"><MapPin className="w-5 h-5 text-gold" /> {L('My Farms', 'مزارعي')}</h3>
-        <button onClick={() => setOpen(true)} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-gold text-accent-foreground text-sm shadow-gold"><Plus className="w-4 h-4" /> {L('Add Farm', 'إضافة مزرعة')}</button>
+        <Button variant="ghost" onClick={() => setOpen(true)} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-gold text-accent-foreground text-sm shadow-gold"><Plus className="w-4 h-4" /> {L('Add Farm', 'إضافة مزرعة')}</Button>
       </div>
       {farms.length === 0 ? (
         <p className="text-champagne/40">{L('No farms yet. Add your first farm.', 'لا توجد مزارع بعد. أضف مزرعتك الأولى.')}</p>
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
           {farms.map(f => (
-            <div key={f.id} className="rounded-xl border border-gold/15 bg-forest-deep/40 overflow-hidden">
+            <div key={f.id} className="rounded-lg border border-gold/15 bg-forest-deep/40 overflow-hidden">
               {f.latitude != null && (
                 <iframe title={f.name} className="w-full h-40 border-0" loading="lazy"
                   src={`https://maps.google.com/maps?q=${f.latitude},${f.longitude}&z=14&output=embed`} />
@@ -139,7 +146,7 @@ const MyFarms = ({ userId, L }: { userId: string; L: LFn }) => {
               <div className="p-4 space-y-2">
                 <div className="flex justify-between">
                   <h4 className="text-lg text-champagne">{f.name}</h4>
-                  <button onClick={() => remove(f.id)} className="text-champagne/40 hover:text-destructive"><Trash2 className="w-4 h-4" /></button>
+                  <Button variant="ghost" onClick={() => remove(f.id)} className="text-champagne/40 hover:text-destructive"><Trash2 className="w-4 h-4" /></Button>
                 </div>
                 {f.details && <p className="text-sm text-champagne/50">{f.details}</p>}
                 <div className="flex flex-wrap gap-1">{f.varieties.map(v => <span key={v} className="px-2 py-0.5 rounded-full bg-gold/10 text-gold text-xs">{v}</span>)}</div>
@@ -152,8 +159,8 @@ const MyFarms = ({ userId, L }: { userId: string; L: LFn }) => {
 
       {open && (
         <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur flex items-center justify-center p-4">
-          <div className={`${card} w-full max-w-lg space-y-4`}>
-            <div className="flex justify-between"><h4 className="text-xl text-champagne">{L('Add Farm', 'إضافة مزرعة')}</h4><button onClick={() => setOpen(false)}><X className="w-5 h-5 text-champagne/50" /></button></div>
+          <div className={`${dialogCard} w-full max-w-lg space-y-4`}>
+            <div className="flex justify-between"><h4 className="text-xl text-champagne">{L('Add Farm', 'إضافة مزرعة')}</h4><Button variant="ghost" onClick={() => setOpen(false)}><X className="w-5 h-5 text-champagne/50" /></Button></div>
             <input className={inputCls} placeholder={L('Farm name', 'اسم المزرعة')} value={name} onChange={e => setName(e.target.value)} />
             <textarea className={inputCls} rows={3} placeholder={L('Farm details (size, trees, irrigation...)', 'تفاصيل المزرعة (المساحة، الأشجار، الري...)')} value={details} onChange={e => setDetails(e.target.value)} />
             <div>
@@ -161,15 +168,15 @@ const MyFarms = ({ userId, L }: { userId: string; L: LFn }) => {
               <div className="flex flex-wrap gap-2">
                 {VARIETIES.map(v => {
                   const on = vars.includes(v);
-                  return <button key={v} type="button" onClick={() => setVars(on ? vars.filter(x => x !== v) : [...vars, v])}
-                    className={`px-3 py-1.5 rounded-full text-sm border ${on ? 'bg-gold text-accent-foreground border-gold' : 'border-gold/30 text-champagne/70'}`}>{v}</button>;
+                  return <Button variant="ghost" key={v} type="button" onClick={() => setVars(on ? vars.filter(x => x !== v) : [...vars, v])}
+                    className={`px-3 py-1.5 rounded-full text-sm border ${on ? 'bg-gold text-accent-foreground border-gold' : 'border-gold/30 text-champagne/70'}`}>{v}</Button>;
                 })}
               </div>
             </div>
             <p className="text-xs text-champagne/40 flex items-center gap-1"><MapPin className="w-3 h-3" /> {L('Your location is captured automatically — please tap "Allow" when asked.', 'سيتم تحديد موقعك تلقائياً — يرجى الضغط على "سماح" عند الطلب.')}</p>
-            <button disabled={saving} onClick={save} className="w-full py-3 rounded-lg bg-gold text-accent-foreground text-sm shadow-gold disabled:opacity-50">
+            <Button variant="ghost" disabled={saving} onClick={save} className="w-full py-3 rounded-lg bg-gold text-accent-foreground text-sm shadow-gold disabled:opacity-50">
               {saving ? L('Getting location...', 'جارٍ تحديد الموقع...') : L('Allow Location & Save Farm', 'السماح بالموقع وحفظ المزرعة')}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -177,7 +184,7 @@ const MyFarms = ({ userId, L }: { userId: string; L: LFn }) => {
   );
 };
 
-const Scanner = ({ L, userId }: { L: LFn; userId: string }) => {
+const Scanner = ({ L, userId, onResponseSaved }: { L: LFn; userId: string; onResponseSaved: () => void }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [camOn, setCamOn] = useState(false);
@@ -203,20 +210,17 @@ const Scanner = ({ L, userId }: { L: LFn; userId: string }) => {
   const [saving, setSaving] = useState(false);
   const [thanks, setThanks] = useState(false);
   const respond = async (yes: boolean) => {
-    if (!result) return;
+    if (!result || saving || answered) return;
     setSaving(true);
-    const r = ROUTES[result.grade];
-    const { error } = await supabase.from('batch_responses').insert({
-      user_id: userId, variety: result.variety, grade: STANDARDS[result.grade].title.en,
-      product_line: r.productLine.en, estimated_rate: r.rate, accepted: yes,
-    });
+    const { error } = await supabase.from('batch_responses').insert(batchResponse(userId, result, yes));
     setSaving(false);
     if (error) { toast.error(L('Could not save your response', 'تعذّر حفظ ردك')); return; }
     setAnswered(yes ? 'yes' : 'no');
+    onResponseSaved();
     if (yes) setThanks(true);
   };
   const analyze = async (blob: Blob) => {
-    setBusy(true); setResult(null); setAnswered(null); setStage(0); setPreview(URL.createObjectURL(blob));
+    setBusy(true); setResult(null); setAnswered(null); setThanks(false); setStage(0); setPreview(URL.createObjectURL(blob));
     const res = analyzeDates(blob);
     for (let i = 1; i < 3; i++) { await new Promise(r => setTimeout(r, 800)); setStage(i); }
     await new Promise(r => setTimeout(r, 700));
@@ -248,7 +252,7 @@ const Scanner = ({ L, userId }: { L: LFn; userId: string }) => {
       <h3 className="text-xl text-champagne flex items-center gap-2 mb-5"><ScanLine className="w-5 h-5 text-gold" /> {L('AI Date Variety & Quality Scanner', 'ماسح الأصناف والجودة بالذكاء الاصطناعي')}</h3>
       <div className="grid md:grid-cols-2 gap-6">
         <div className="space-y-3">
-          <div className="relative aspect-video rounded-xl bg-forest-deep/60 border border-gold/15 overflow-hidden flex items-center justify-center">
+          <div className="relative aspect-video rounded-lg bg-forest-deep/60 border border-gold/15 overflow-hidden flex items-center justify-center">
             {camOn ? <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
               : preview ? <img src={preview} alt="scan" className="w-full h-full object-cover" />
               : <Camera className="w-12 h-12 text-champagne/20" />}
@@ -270,12 +274,12 @@ const Scanner = ({ L, userId }: { L: LFn; userId: string }) => {
           </div>
           <div className="flex flex-wrap gap-2">
             {!camOn ? (
-              <button onClick={() => start()} className="flex items-center gap-1 px-4 py-2 rounded-lg border border-gold/30 text-champagne text-sm"><Camera className="w-4 h-4" /> {L('Open Camera', 'فتح الكاميرا')}</button>
+              <Button variant="ghost" onClick={() => start()} className="flex items-center gap-1 px-4 py-2 rounded-lg border border-gold/30 text-champagne text-sm"><Camera className="w-4 h-4" /> {L('Open Camera', 'فتح الكاميرا')}</Button>
             ) : (
               <>
-                <button onClick={capture} className="px-4 py-2 rounded-lg bg-gold text-accent-foreground text-sm">{L('Capture & Scan', 'التقاط وفحص')}</button>
-                <button onClick={() => { const m = facing === 'user' ? 'environment' : 'user'; setFacing(m); start(m); }} className="flex items-center gap-1 px-3 py-2 rounded-lg border border-gold/30 text-champagne text-sm"><RefreshCw className="w-4 h-4" /> {L('Flip', 'تبديل')}</button>
-                <button onClick={stop} className="px-3 py-2 rounded-lg border border-gold/30 text-champagne/60 text-sm">{L('Close', 'إغلاق')}</button>
+                <Button variant="ghost" onClick={capture} className="px-4 py-2 rounded-lg bg-gold text-accent-foreground text-sm">{L('Capture & Scan', 'التقاط وفحص')}</Button>
+                <Button variant="ghost" onClick={() => { const m = facing === 'user' ? 'environment' : 'user'; setFacing(m); start(m); }} className="flex items-center gap-1 px-3 py-2 rounded-lg border border-gold/30 text-champagne text-sm"><RefreshCw className="w-4 h-4" /> {L('Flip', 'تبديل')}</Button>
+                <Button variant="ghost" onClick={stop} className="px-3 py-2 rounded-lg border border-gold/30 text-champagne/60 text-sm">{L('Close', 'إغلاق')}</Button>
               </>
             )}
             <label className="flex items-center gap-1 px-4 py-2 rounded-lg border border-gold/30 text-champagne text-sm cursor-pointer">
@@ -298,7 +302,7 @@ const Scanner = ({ L, userId }: { L: LFn; userId: string }) => {
           {!busy && !result && <p className="text-champagne/40">{L('Scan or upload a photo of your dates to get variety, grade and sorting & sales advice.', 'افحص أو ارفع صورة لتمورك لمعرفة الصنف والدرجة ونصائح الفرز والبيع.')}</p>}
           {result && G && (
             <div className="space-y-3 animate-fade-in-up">
-              <div className="rounded-xl border border-gold/15 bg-forest-deep/40 p-4">
+              <div className="rounded-lg border border-gold/15 bg-forest-deep/40 p-4">
                 <div className="flex justify-between items-baseline">
                   <p className="text-xs text-gold/60 uppercase">{L('Detected Variety', 'الصنف المكتشف')}</p>
                   <p className="text-xs text-champagne/40">{result.boxes.length} {L('dates detected', 'تمرة مكتشفة')}</p>
@@ -314,12 +318,13 @@ const Scanner = ({ L, userId }: { L: LFn; userId: string }) => {
                   ))}
                 </div>
               </div>
-              <div className="rounded-xl border border-gold/15 bg-forest-deep/40 p-4">
+              <div className="rounded-lg border border-gold/15 bg-forest-deep/40 p-4">
                 <div className="flex items-center gap-2">
                   <p className="text-xs text-gold/60 uppercase">{L('Quality Grade', 'درجة الجودة')}</p>
                   <Popover>
-                    <PopoverTrigger aria-label={L('Grade standard', 'معيار الدرجة')}><Info className="w-4 h-4 text-gold/70" /></PopoverTrigger>
-                    <PopoverContent className="text-sm">
+                    <PopoverTrigger asChild><Button variant="ghost" size="icon" aria-label={L('Grade standard', 'معيار الدرجة')}><Info className="w-4 h-4 text-gold/70" /></Button></PopoverTrigger>
+                    <PopoverContent dir={L("ltr", "rtl")} className="text-sm border-gold/30">
+                      <img src={faseelaLogo} alt="Faseela" className="w-8 h-8 rounded-full ms-auto mb-2" />
                       <p className="font-semibold mb-1">{L(STANDARDS[result.grade].title.en, STANDARDS[result.grade].title.ar)}</p>
                       <p>{L(STANDARDS[result.grade].text.en, STANDARDS[result.grade].text.ar)}</p>
                     </PopoverContent>
@@ -332,31 +337,33 @@ const Scanner = ({ L, userId }: { L: LFn; userId: string }) => {
                   <div><p className="text-champagne/40">{L('Est. size', 'الحجم')}</p><p className="font-mono text-champagne">{result.metrics.sizeMm}</p></div>
                 </div>
               </div>
-              <div className="rounded-xl border border-gold/15 bg-forest-deep/40 p-4 space-y-2">
+              <div className="rounded-lg border border-gold/15 bg-forest-deep/40 p-4 space-y-2">
                 <p className="text-xs text-gold/60 uppercase">{L('Commercial Destination', 'الوجهة التجارية')}</p>
                 <p className="text-champagne text-sm">{L(ROUTES[result.grade].destination.en, ROUTES[result.grade].destination.ar)}</p>
                 <p className="text-xs text-gold/60 uppercase pt-1">{L('Pits / Seeds', 'النوى')}</p>
                 <p className="text-champagne/80 text-sm">{L(ROUTES.pits.destination.en, ROUTES.pits.destination.ar)}</p>
               </div>
-              <div className="rounded-xl border border-gold/30 bg-gold/5 p-4 space-y-2">
+              <div className="rounded-lg border border-gold/30 bg-gold/5 p-4 space-y-2">
                 <p className="text-xs text-gold/60 uppercase">{L('Sorting Advice', 'نصيحة الفرز')}</p>
                 <p className="text-champagne text-sm">{G.sort}</p>
               </div>
-              <div className="rounded-xl border-2 border-gold/50 bg-gold/10 p-4 space-y-3">
+              <div className="rounded-lg border-2 border-gold/50 bg-gold/10 p-4 space-y-3">
                 <p className="text-gold font-cinzel tracking-wide">{L('Faseela Value-Addition Suggestion Box', 'صندوق اقتراحات القيمة المضافة من فصيلة')}</p>
+                <p className="text-xs text-champagne/60">{L('Illustrative OMR estimates — not a confirmed purchase offer.', 'تقديرات توضيحية بالريال العُماني — ليست عرض شراء مؤكداً.')}</p>
                 <p className="text-champagne text-sm leading-relaxed">{suggestion(result.variety, result.grade, L('en', 'ar') === 'ar')}</p>
                 {answered ? (
                   <p className="text-sm text-champagne/60">{answered === 'yes' ? L('Response saved: Yes', 'تم حفظ الرد: نعم') : L('Response saved: No', 'تم حفظ الرد: لا')}</p>
                 ) : (
                   <div className="flex gap-3">
-                    <button disabled={saving} onClick={() => respond(true)} className="px-6 py-2 rounded-lg bg-gold text-accent-foreground text-sm">{L('Yes', 'نعم')}</button>
-                    <button disabled={saving} onClick={() => respond(false)} className="px-6 py-2 rounded-lg border border-gold/40 text-champagne text-sm">{L('No', 'لا')}</button>
+                    <Button variant="ghost" disabled={saving} onClick={() => respond(true)} className="px-6 py-2 rounded-lg bg-gold text-accent-foreground text-sm">{L('Yes', 'نعم')}</Button>
+                    <Button variant="ghost" disabled={saving} onClick={() => respond(false)} className="px-6 py-2 rounded-lg border border-gold/40 text-champagne text-sm">{L('No', 'لا')}</Button>
                   </div>
                 )}
               </div>
               <p className="text-xs text-champagne/30">{L('Simulated analysis based on colour & texture of your photo — for guidance only.', 'تحليل محاكى مبني على لون وملمس صورتك — للإرشاد فقط.')}</p>
               <Dialog open={thanks} onOpenChange={setThanks}>
-                <DialogContent>
+                <DialogContent dir={L("ltr", "rtl")} className="border-gold/30">
+                  <img src={faseelaLogo} alt="Faseela" className="w-10 h-10 rounded-full ms-auto me-6" />
                   <DialogHeader><DialogTitle>{L('Thank you!', 'شكراً لك!')}</DialogTitle></DialogHeader>
                   <p className="text-sm">{L('Thank you! Our agricultural partnerships team has logged your batch. Faseela will reach out to you shortly to provide all services for collecting your dates, managing transport, and supplying your produce to our consumer platform or upcycling facilities.', 'شكراً لك! سجّل فريق الشراكات الزراعية لدينا دفعتك. ستتواصل معك فصيلة قريباً لتقديم جميع خدمات جمع تمورك وإدارة النقل وتوريد منتجك إلى منصتنا الاستهلاكية أو منشآت إعادة التدوير.')}</p>
                 </DialogContent>
@@ -367,6 +374,31 @@ const Scanner = ({ L, userId }: { L: LFn; userId: string }) => {
       </div>
     </section>
   );
+};
+
+const ResponseHistory = ({ L, userId, version }: { L: LFn; userId: string; version: number }) => {
+  const [responses, setResponses] = useState<Tables<'batch_responses'>[]>([]);
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    let active = true;
+    supabase.from('batch_responses').select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(20)
+      .then(({ data, error }) => { if (active) { setFailed(Boolean(error)); setResponses(data ?? []); } });
+    return () => { active = false; };
+  }, [userId, version]);
+  return <section className={card} aria-label={L('My batch responses', 'ردودي على الدفعات')}>
+    <h3 className="text-xl text-champagne mb-5">{L('My batch responses', 'ردودي على الدفعات')}</h3>
+    {failed ? <p className="text-destructive">{L('Could not load saved responses.', 'تعذّر تحميل الردود المحفوظة.')}</p>
+      : !responses.length ? <p className="text-champagne/50">{L('No saved responses yet.', 'لا توجد ردود محفوظة بعد.')}</p>
+      : <div className="divide-y divide-gold/15">{responses.map(response => {
+        const grade = Object.keys(STANDARDS).find(key => STANDARDS[key as keyof typeof STANDARDS].title.en === response.grade) as keyof typeof STANDARDS | undefined;
+        return <article key={response.id} className="py-4 space-y-1">
+          <div className="flex flex-wrap justify-between gap-2"><h4 className="text-champagne">{response.variety} — {grade ? L(STANDARDS[grade].title.en, STANDARDS[grade].title.ar) : response.grade}</h4>
+            <span className="text-gold text-sm">{response.accepted ? L('Yes', 'نعم') : L('No', 'لا')}</span></div>
+          <p className="text-sm text-champagne/70">{grade ? L(ROUTES[grade].productLine.en, ROUTES[grade].productLine.ar) : response.product_line}</p>
+          <p className="text-sm text-champagne/50"><bdi>{response.estimated_rate}</bdi> · {new Date(response.created_at).toLocaleDateString(L('en-OM', 'ar-OM'))}</p>
+        </article>;
+      })}</div>}
+  </section>;
 };
 
 const PACK: Record<string, { grade: string; basket: number; box: number; crate: number }[]> = {
@@ -394,8 +426,17 @@ const StandardsHub = ({ L }: { L: LFn }) => {
       <h3 className="text-xl text-champagne flex items-center gap-2 mb-5"><BookOpen className="w-5 h-5 text-gold" /> {L('GCC Quality Standards & Weight Guide', 'معايير الجودة الخليجية ودليل الأوزان')}</h3>
       <div className="grid md:grid-cols-3 gap-3 mb-8">
         {(['premium', 'standard', 'low'] as const).map(g => (
-          <div key={g} className="rounded-xl border border-gold/15 bg-forest-deep/40 p-4">
-            <p className="text-gold text-sm mb-1">{L(STANDARDS[g].title.en, STANDARDS[g].title.ar)}</p>
+          <div key={g} className="rounded-lg border border-gold/15 bg-forest-deep/40 p-4">
+            <div className="flex items-start justify-between gap-2">
+              <p className="text-gold text-sm mb-1">{L(STANDARDS[g].title.en, STANDARDS[g].title.ar)}</p>
+              <Popover><PopoverTrigger asChild><Button variant="ghost" size="icon" aria-label={`${L('Grade standard', 'معيار الدرجة')}: ${L(STANDARDS[g].title.en, STANDARDS[g].title.ar)}`}><Info /></Button></PopoverTrigger>
+                <PopoverContent dir={L('ltr', 'rtl')} className="border-gold/30 text-sm">
+                  <img src={faseelaLogo} alt="Faseela" className="w-8 h-8 rounded-full ms-auto mb-2" />
+                  <p className="font-semibold mb-2">{L(STANDARDS[g].title.en, STANDARDS[g].title.ar)}</p>
+                  <p>{L(STANDARDS[g].text.en, STANDARDS[g].text.ar)}</p>
+                </PopoverContent>
+              </Popover>
+            </div>
             <p className="text-champagne/70 text-sm">{L(STANDARDS[g].text.en, STANDARDS[g].text.ar)}</p>
           </div>
         ))}
@@ -403,7 +444,7 @@ const StandardsHub = ({ L }: { L: LFn }) => {
       <h4 className="text-lg text-champagne mb-3">{L('Date Processing & Commercial Routing Matrix', 'مصفوفة معالجة التمور والتوجيه التجاري')}</h4>
       <div className="grid md:grid-cols-2 gap-3 mb-8">
         {Object.values(ROUTES).map(r => (
-          <div key={r.key} className="rounded-xl border border-gold/15 bg-forest-deep/40 p-4 space-y-1">
+          <div key={r.key} className="rounded-lg border border-gold/15 bg-forest-deep/40 p-4 space-y-1">
             <p className="text-gold text-sm">{L(r.title.en, r.title.ar)}</p>
             <p className="text-champagne/60 text-xs">{L(r.traits.en, r.traits.ar)}</p>
             <p className="text-champagne text-sm"><span className="text-gold/70">{L('Destination: ', 'الوجهة: ')}</span>{L(r.destination.en, r.destination.ar)}</p>
@@ -421,9 +462,9 @@ const StandardsHub = ({ L }: { L: LFn }) => {
       <h4 className="text-lg text-champagne mb-3">{L('Weight & Packaging Guide', 'دليل الوزن والتغليف')}</h4>
       <div className="flex flex-wrap gap-2 mb-4">
         {(['retail', 'export', 'bio'] as const).map(b => (
-          <button key={b} onClick={() => setBuyer(b)} className={`px-4 py-1.5 rounded-full text-sm border ${buyer === b ? 'bg-gold text-accent-foreground border-gold' : 'border-gold/30 text-champagne/70'}`}>
+          <Button variant="ghost" key={b} onClick={() => setBuyer(b)} className={`px-4 py-1.5 rounded-full text-sm border ${buyer === b ? 'bg-gold text-accent-foreground border-gold' : 'border-gold/30 text-champagne/70'}`}>
             {b === 'retail' ? L('Retail', 'التجزئة') : b === 'export' ? L('Export', 'التصدير') : L('Bio-processing', 'المعالجة الحيوية')}
-          </button>
+          </Button>
         ))}
       </div>
       <div className="h-64">

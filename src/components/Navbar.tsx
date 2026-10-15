@@ -1,19 +1,24 @@
 import { useLanguage } from '@/contexts/LanguageContext';
 import { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import faseelaLogo from '@/assets/faseela-logo.jpg';
-import { Menu, X, Globe, User } from 'lucide-react';
+import { Menu, X, Globe } from 'lucide-react';
+import { Button } from '@/components/ui/button';
 
 const Navbar = () => {
   const { t, lang, setLang, isArabic } = useLanguage();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
+  const location = useLocation();
 
   const navItems = ['nav.home', 'nav.products', 'nav.skincare', 'nav.packaging'];
 
   const scrollTo = (id: string) => {
-    const el = document.getElementById(id);
-    el?.scrollIntoView({ behavior: 'smooth' });
+    if (location.pathname !== '/') {
+      navigate(`/#${id}`);
+    } else {
+      document.getElementById(id)?.scrollIntoView({ behavior: 'smooth' });
+    }
     setOpen(false);
   };
 
@@ -35,89 +40,89 @@ const Navbar = () => {
         </div>
 
         {/* Desktop nav */}
-        <div className="hidden md:flex items-center gap-6">
+        <div className="hidden xl:flex items-center gap-6">
           {navItems.map(key => (
-            <button
+            <Button variant="ghost"
               key={key}
               onClick={() => scrollTo(sectionMap[key])}
               className="text-champagne/70 hover:text-gold transition-colors text-sm tracking-wider uppercase font-cormorant"
             >
               {t(key)}
-            </button>
+            </Button>
           ))}
-          <button
+          <Button variant="ghost"
             onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}
             className="flex items-center gap-1.5 text-gold/70 hover:text-gold transition-colors text-sm"
           >
             <Globe className="w-4 h-4" />
             {lang === 'en' ? 'العربية' : 'English'}
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost"
             onClick={() => navigate('/farmers')}
             className="text-gold hover:text-gold-light transition-colors text-sm tracking-wider uppercase font-cormorant"
           >
             {isArabic ? 'بوابة المزارعين' : "Farmers' Portal"}
-          </button>
+          </Button>
           <div className="flex items-center gap-2">
-            <button
+            <Button variant="ghost"
               onClick={() => navigate('/auth')}
               className="px-4 py-2 rounded-lg border border-gold/30 text-champagne/70 hover:border-gold hover:text-champagne text-xs font-cinzel tracking-wider transition-all"
             >
               {t('nav.signup')}
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               onClick={() => navigate('/auth')}
               className="px-4 py-2 rounded-lg bg-gold text-accent-foreground text-xs font-cinzel tracking-wider hover:bg-gold-light transition-all shadow-gold"
             >
               {t('nav.login')}
-            </button>
+            </Button>
           </div>
         </div>
 
         {/* Mobile menu toggle */}
-        <button className="md:hidden text-champagne" onClick={() => setOpen(!open)}>
+        <Button variant="ghost" aria-label={open ? (isArabic ? "إغلاق القائمة" : "Close menu") : (isArabic ? "فتح القائمة" : "Open menu")} className="xl:hidden text-champagne" onClick={() => setOpen(!open)}>
           {open ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
-        </button>
+        </Button>
       </div>
 
       {/* Mobile menu */}
       {open && (
-        <div className="md:hidden bg-forest-deep/95 backdrop-blur-lg border-t border-gold/10 px-6 py-4 space-y-3">
+        <div className="xl:hidden bg-forest-deep/95 backdrop-blur-lg border-t border-gold/10 px-6 py-4 space-y-3">
           {navItems.map(key => (
-            <button
+            <Button variant="ghost"
               key={key}
               onClick={() => scrollTo(sectionMap[key])}
               className="block w-full text-start text-champagne/70 hover:text-gold transition-colors py-2 tracking-wider uppercase font-cormorant"
             >
               {t(key)}
-            </button>
+            </Button>
           ))}
-          <button
+          <Button variant="ghost"
             onClick={() => { setLang(lang === 'en' ? 'ar' : 'en'); setOpen(false); }}
             className="flex items-center gap-1.5 text-gold/70 hover:text-gold transition-colors py-2"
           >
             <Globe className="w-4 h-4" />
             {lang === 'en' ? 'العربية' : 'English'}
-          </button>
-          <button
+          </Button>
+          <Button variant="ghost"
             onClick={() => { navigate('/farmers'); setOpen(false); }}
             className="block w-full text-start text-gold py-2 tracking-wider uppercase font-cormorant"
           >
             {isArabic ? 'بوابة المزارعين' : "Farmers' Portal"}
-          </button>
+          </Button>
           <div className="flex gap-2 pt-2">
-            <button
+            <Button variant="ghost"
               onClick={() => { navigate('/auth'); setOpen(false); }}
               className="flex-1 py-2 rounded-lg border border-gold/30 text-champagne/70 text-xs font-cinzel tracking-wider"
             >
               {t('nav.signup')}
-            </button>
-            <button
+            </Button>
+            <Button variant="ghost"
               onClick={() => { navigate('/auth'); setOpen(false); }}
               className="flex-1 py-2 rounded-lg bg-gold text-accent-foreground text-xs font-cinzel tracking-wider"
             >
               {t('nav.login')}
-            </button>
+            </Button>
           </div>
         </div>
       )}
