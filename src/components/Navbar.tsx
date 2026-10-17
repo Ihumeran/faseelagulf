@@ -4,12 +4,17 @@ import { useLocation, useNavigate } from 'react-router-dom';
 import faseelaLogo from '@/assets/faseela-logo.jpg';
 import { Menu, X, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { useSession } from '@/hooks/useSession';
+import { supabase } from '@/integrations/supabase/client';
 
 const Navbar = () => {
   const { t, lang, setLang, isArabic } = useLanguage();
   const [open, setOpen] = useState(false);
   const navigate = useNavigate();
   const location = useLocation();
+  const session = useSession();
+  const who = session?.user.user_metadata?.full_name || session?.user.email;
+  const signOut = async () => { await supabase.auth.signOut(); setOpen(false); navigate('/'); };
 
   const navItems = ['nav.home', 'nav.products', 'nav.skincare', 'nav.packaging'];
 
@@ -63,6 +68,14 @@ const Navbar = () => {
           >
             {isArabic ? 'بوابة المزارعين' : "Farmers' Portal"}
           </Button>
+          {session ? (
+            <div className="flex items-center gap-2">
+              <span className="text-champagne/70 text-sm max-w-[160px] truncate" title={who}>{who}</span>
+              <Button variant="ghost" onClick={signOut} className="px-4 py-2 rounded-lg border border-gold/30 text-champagne/70 hover:text-champagne text-xs font-cinzel tracking-wider">
+                {isArabic ? 'تسجيل الخروج' : 'Sign Out'}
+              </Button>
+            </div>
+          ) : (
           <div className="flex items-center gap-2">
             <Button variant="ghost"
               onClick={() => navigate('/auth')}
@@ -77,6 +90,7 @@ const Navbar = () => {
               {t('nav.login')}
             </Button>
           </div>
+          )}
         </div>
 
         {/* Mobile menu toggle */}
@@ -110,6 +124,12 @@ const Navbar = () => {
           >
             {isArabic ? 'بوابة المزارعين' : "Farmers' Portal"}
           </Button>
+          {session ? (
+            <div className="flex items-center justify-between gap-2 pt-2">
+              <span className="text-champagne/70 text-sm truncate">{who}</span>
+              <Button variant="ghost" onClick={signOut} className="py-2 rounded-lg border border-gold/30 text-champagne/70 text-xs font-cinzel">{isArabic ? 'تسجيل الخروج' : 'Sign Out'}</Button>
+            </div>
+          ) : (
           <div className="flex gap-2 pt-2">
             <Button variant="ghost"
               onClick={() => { navigate('/auth'); setOpen(false); }}
@@ -124,6 +144,7 @@ const Navbar = () => {
               {t('nav.login')}
             </Button>
           </div>
+          )}
         </div>
       )}
     </nav>
