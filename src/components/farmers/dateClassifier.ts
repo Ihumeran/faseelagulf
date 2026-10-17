@@ -131,3 +131,28 @@ function findBlobs(mask: Uint8Array, W: number, H: number) {
   }
   return out.sort((a, b) => b.w * b.h - a.w * a.h);
 }
+
+export type Features = { h: number; s: number; v: number; aspect: number; wrinkle: number; size: number };
+
+/** Rule-based matcher: each variety earns points for the traits that define it
+ *  (tone band, length/width ratio, skin texture, size), so no single cue — like
+ *  darkness — can dominate. */
+export function scoreVarieties(f: Features) {
+  const band = (x: number, lo: number, hi: number, soft: number) =>
+    x >= lo && x <= hi ? 1 : Math.max(0, 1 - (x < lo ? lo - x : x - hi) / soft);
+  const a = Math.min(f.aspect, 2.4);
+  const pts: Record<Variety, number> = {
+    Naghal:  band(f.v, 0.6, 1, 0.12) * 3 + band(f.h, 32, 55, 10) * 2 + band(f.wrinkle, 0, 0.3, 0.2) + band(a, 1.25, 1.6, 0.3),
+    Khalas:  band(f.v, 0.42, 0.66, 0.1) * 3 + band(f.h, 22, 40, 8) * 2 + band(f.wrinkle, 0, 0.4, 0.2) + band(a, 1.3, 1.65, 0.3),
+    Khasab:  band(f.v, 0.28, 0.48, 0.1) * 2 + band(f.h, -10, 14, 8) * 3 + band(a, 1.15, 1.5, 0.3) + band(f.wrinkle, 0.15, 0.5, 0.2),
+    Mejdool: band(f.v, 0.18, 0.42, 0.1) * 2 + band(f.wrinkle, 0.55, 1, 0.2) * 3 + band(f.size, 0.7, 1, 0.3) * 2 + band(a, 1.35, 1.75, 0.3),
+    Fard:    band(f.v, 0, 0.26, 0.08) * 3 + band(a, 1.7, 2.4, 0.3) * 3 + band(f.wrinkle, 0, 0.45, 0.2),
+    Barni:   band(f.v, 0.18, 0.4, 0.1) * 2 + band(a, 1, 1.3, 0.2) * 3 + band(f.wrinkle, 0.3, 0.6, 0.2) + band(f.size, 0, 0.55, 0.3),
+  };
+  const keys = Object.keys(pts) as Variety[];
+  const exp = keys.map(k => Math.exp(pts[k] * 1.5));
+  const tot = exp.reduce((x, y) => x + y, 0);
+  const scores = Object.fromEntries(keys.map((k, i) => [k, exp[i] / tot])) as Record<Variety, number>;
+  const variety = keys.reduce((b, k) => (scores[k] > scores[b] ? k : b));
+  return { scores, variety, top: scores[variety] };
+}
