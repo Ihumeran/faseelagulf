@@ -223,11 +223,12 @@ const Scanner = ({ L, userId, onResponseSaved }: { L: LFn; userId: string; onRes
   };
   const analyze = async (blob: Blob) => {
     setBusy(true); setResult(null); setAnswered(null); setThanks(false); setStage(0); setPreview(URL.createObjectURL(blob));
-    const res = analyzeDates(blob);
-    for (let i = 1; i < 3; i++) { await new Promise(r => setTimeout(r, 800)); setStage(i); }
-    await new Promise(r => setTimeout(r, 700));
-    try { setResult(await res); } catch { toast.error(L('Could not read this image', 'تعذّر قراءة الصورة')); }
-    setBusy(false);
+    try {
+      const res = analyzeDates(blob);
+      for (let i = 1; i < 3; i++) { await new Promise(r => setTimeout(r, 600)); setStage(i); }
+      setResult(await res);
+    } catch { toast.error(L('Could not read this image', 'تعذّر قراءة الصورة')); }
+    finally { setBusy(false); }
   };
   const capture = () => {
     const v = videoRef.current; if (!v) return;

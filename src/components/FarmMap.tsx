@@ -14,13 +14,17 @@ const FarmMap = () => {
 
   // Farms registered by farmers in the Farmers' Portal
   useEffect(() => {
-    supabase.from('farms').select('id,name,details,varieties,latitude,longitude').order('created_at', { ascending: false })
+    const load = () => supabase.from('farms').select('id,name,details,varieties,latitude,longitude').order('created_at', { ascending: false })
       .then(({ data }) => setCommunity((data ?? []).map(f => ({
         id: f.id, nameEn: f.name, nameAr: f.name, regionEn: 'Partner farm', regionAr: 'مزرعة شريكة',
         descEn: f.details ?? 'Local farm on Faseela', descAr: f.details ?? 'مزرعة محلية على فصيلة',
         lat: f.latitude ?? 23.6, lng: f.longitude ?? 58.4,
         dateTypes: f.varieties.map(v => ({ nameEn: v, nameAr: v, emoji: '🌴' })), pricePerKg: 3.5,
       }))));
+    load();
+    const id = setInterval(load, 10000);
+    window.addEventListener('focus', load);
+    return () => { clearInterval(id); window.removeEventListener('focus', load); };
   }, []);
   const allFarms = [...community, ...farms];
 
