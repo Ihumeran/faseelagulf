@@ -32,6 +32,7 @@ const rgb2hsv = (r: number, g: number, b: number) => {
 };
 
 const loadImage = (blob: Blob) => new Promise<HTMLImageElement>((res, rej) => {
+  setTimeout(() => rej(new Error("timeout")), 8000);
   const img = new Image(); img.onload = () => res(img); img.onerror = rej; img.src = URL.createObjectURL(blob);
 });
 
