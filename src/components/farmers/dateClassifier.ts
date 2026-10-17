@@ -85,14 +85,8 @@ export async function analyzeDates(blob: Blob): Promise<Analysis> {
   const aspect = main ? Math.max(main.w * W, main.h * H) / Math.max(1, Math.min(main.w * W, main.h * H)) : 1.45;
   const sizeRel = main ? Math.min(1, Math.sqrt(main.w * main.h) / Math.max(1, Math.sqrt(boxesRaw.length)) * 1.6) : 0.5;
 
-  const dist = (p: typeof PROFILES[Variety]) =>
-    Math.hypot((mean.h - p.h) / 14, (mean.s - p.s) / 0.3, (mean.v - p.v) / 0.12,
-      (Math.min(aspect, 2.4) - p.aspect) / 0.3, (wrinkle - p.wrinkle) / 0.25, (sizeRel - p.size) / 0.4);
-  const raw = (Object.keys(PROFILES) as Variety[]).map(k => [k, Math.exp(-dist(PROFILES[k]) * 1.2)] as const);
-  const tot = raw.reduce((a, [, x]) => a + x, 0);
-  const scores = Object.fromEntries(raw.map(([k, x]) => [k, x / tot])) as Record<Variety, number>;
-  const [variety, top] = raw.reduce((a, b) => (b[1] > a[1] ? b : a));
-  const varietyConf = Math.min(0.989, 0.72 + (top / tot) * 0.26 + Math.min(cov, 0.5) * 0.05);
+  const { scores, variety, top } = scoreVarieties({ h: mean.h, s: mean.s, v: mean.v, aspect, wrinkle, size: sizeRel });
+  const varietyConf = Math.min(0.989, 0.72 + top * 0.26 + Math.min(cov, 0.5) * 0.05);
 
   // Grade: defects + mould + uniformity relative to the variety's expected tone.
   // Wrinkles are expected for Mejdool, so only wrinkling beyond the variety norm counts as dryness.
