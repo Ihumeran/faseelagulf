@@ -1,5 +1,7 @@
-# Faseela platform polish
-- [x] Top bar shows account + Sign Out when signed in (shopping & farmers)
-- [x] Real email and Google sign-in/sign-up on shopping side
-- [x] Farmer farms appear live on shopping map/farm list
-- [x] Rule-based scanner matching variety by tone, shape, texture, size; never freezes
+# Faseela connected accounts
+- [ ] Clean full-frame batch scanner without visual boxes
+- [ ] Private document submissions, protected verification and selling permissions
+- [ ] New-tab farmer navigation, account menus and live shared farm listings
+- [ ] Zero-initialized secure credits and single-use issued 620XX redemption
+- [ ] Consumer and farmer accounts, profiles, addresses, purchase and selling histories
+- [ ] End-to-end checks and rule tests
