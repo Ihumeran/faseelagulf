@@ -15,6 +15,13 @@
       "when": 1792039301285,
       "tag": "0001_farms_public_read",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792306962771,
+      "tag": "0002_connected_accounts_and_secure_transactions",
+      "breakpoints": true
     }
   ]
 }
