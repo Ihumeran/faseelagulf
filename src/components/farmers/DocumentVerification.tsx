@@ -31,7 +31,7 @@ export default function DocumentVerification({ userId, verified, L, onChange }: 
       const path = `${userId}/${crypto.randomUUID()}.${extension}`;
       const upload = await supabase.storage.from('farmer-documents').upload(path, file, { contentType: file.type });
       if (upload.error) throw upload.error;
-      const { error } = await supabase.from('farmer_verifications').insert({ user_id: userId, document_type: type, file_path: path, ...parsed.data });
+      const { error } = await supabase.from('farmer_verifications').insert({ user_id: userId, document_type: type, file_path: path, holder_name: parsed.data.holder_name, registration_number: parsed.data.registration_number });
       if (error) throw error;
       toast.success(L('Document submitted for review.', 'تم إرسال الوثيقة للمراجعة.'));
       setFile(null); await load(); onChange();

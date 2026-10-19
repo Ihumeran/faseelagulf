@@ -6,6 +6,7 @@ import { Menu, X, Globe } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { useSession } from '@/hooks/useSession';
 import { supabase } from '@/integrations/supabase/client';
+import AccountMenu from '@/components/AccountMenu';
 
 const Navbar = () => {
   const { t, lang, setLang, isArabic } = useLanguage();
@@ -63,18 +64,13 @@ const Navbar = () => {
             {lang === 'en' ? 'العربية' : 'English'}
           </Button>
           <Button variant="ghost"
-            onClick={() => navigate('/farmers')}
+            asChild
             className="text-gold hover:text-gold-light transition-colors text-sm tracking-wider uppercase font-cormorant"
           >
-            {isArabic ? 'بوابة المزارعين' : "Farmers' Portal"}
+            <a href="/farmers" target="_blank" rel="noopener noreferrer">{isArabic ? 'بوابة المزارعين' : "Farmers' Portal"}</a>
           </Button>
           {session ? (
-            <div className="flex items-center gap-2">
-              <span className="text-champagne/70 text-sm max-w-[160px] truncate" title={who}>{who}</span>
-              <Button variant="ghost" onClick={signOut} className="px-4 py-2 rounded-lg border border-gold/30 text-champagne/70 hover:text-champagne text-xs font-cinzel tracking-wider">
-                {isArabic ? 'تسجيل الخروج' : 'Sign Out'}
-              </Button>
-            </div>
+            <AccountMenu />
           ) : (
           <div className="flex items-center gap-2">
             <Button variant="ghost"
@@ -119,16 +115,13 @@ const Navbar = () => {
             {lang === 'en' ? 'العربية' : 'English'}
           </Button>
           <Button variant="ghost"
-            onClick={() => { navigate('/farmers'); setOpen(false); }}
+            asChild
             className="block w-full text-start text-gold py-2 tracking-wider uppercase font-cormorant"
           >
-            {isArabic ? 'بوابة المزارعين' : "Farmers' Portal"}
+            <a href="/farmers" target="_blank" rel="noopener noreferrer" onClick={() => setOpen(false)}>{isArabic ? 'بوابة المزارعين' : "Farmers' Portal"}</a>
           </Button>
           {session ? (
-            <div className="flex items-center justify-between gap-2 pt-2">
-              <span className="text-champagne/70 text-sm truncate">{who}</span>
-              <Button variant="ghost" onClick={signOut} className="py-2 rounded-lg border border-gold/30 text-champagne/70 text-xs font-cinzel">{isArabic ? 'تسجيل الخروج' : 'Sign Out'}</Button>
-            </div>
+            <AccountMenu />
           ) : (
           <div className="flex gap-2 pt-2">
             <Button variant="ghost"

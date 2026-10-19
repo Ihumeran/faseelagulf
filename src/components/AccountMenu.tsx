@@ -17,7 +17,7 @@ export default function AccountMenu() {
     <DropdownMenuContent align="end" className="max-w-72">
       <DropdownMenuLabel className="truncate">{name}</DropdownMenuLabel>
       <DropdownMenuItem onClick={() => navigate('/account')}>{isArabic ? 'حسابي والطلبات' : 'Account & orders'}</DropdownMenuItem>
-      <DropdownMenuItem onClick={() => navigate('/farmers')}>{isArabic ? 'حساب المزارع' : 'Farmer account'}</DropdownMenuItem>
+      <DropdownMenuItem asChild><a href="/farmers" target="_blank" rel="noopener noreferrer">{isArabic ? 'حساب المزارع' : 'Farmer account'}</a></DropdownMenuItem>
       <DropdownMenuItem onClick={async () => { await supabase.auth.signOut(); navigate('/'); }}><LogOut className="h-4 w-4 me-2" />{isArabic ? 'تسجيل الخروج' : 'Sign Out'}</DropdownMenuItem>
     </DropdownMenuContent>
   </DropdownMenu>;
