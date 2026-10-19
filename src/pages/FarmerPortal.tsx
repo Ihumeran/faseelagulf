@@ -19,6 +19,10 @@ import { Camera, Upload, MapPin, Plus, Trash2, LogOut, ScanLine, BookOpen, Sprou
 import { STANDARDS, ROUTES, suggestion } from '@/components/farmers/routing';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import DocumentVerification from '@/components/farmers/DocumentVerification';
+import AccountDetails from '@/components/AccountDetails';
+import { useAccount } from '@/hooks/useAccount';
+import { canListFarm, canSaveBatchResponse } from '@/lib/farmerPermissions';
 
 const VARIETIES = ['Khalas', 'Fard', 'Khasab', 'Naghal', 'Mejdool', 'Khunaizi', 'Barni', 'Mabseli'];
 
@@ -35,6 +39,8 @@ const FarmerPortal = () => {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [responseVersion, setResponseVersion] = useState(0);
+  const account = useAccount();
+  const verified = account.data?.verified ?? false;
 
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
@@ -43,7 +49,8 @@ const FarmerPortal = () => {
   }, []);
 
   const signIn = async () => {
-    const res = await lovable.auth.signInWithOAuth('google', { redirect_uri: `${window.location.origin}/farmers` });
+    sessionStorage.setItem('faseela-auth-return', '/farmers');
+    const res = await lovable.auth.signInWithOAuth('google', { redirect_uri: window.location.origin });
     if (res.error) toast.error(res.error.message ?? 'Sign-in failed');
   };
 
@@ -78,8 +85,10 @@ const FarmerPortal = () => {
                 <LogOut className="w-4 h-4" /> {L('Sign out', 'خروج')}
               </Button>
             </div>
-            <MyFarms userId={session.user.id} L={L} />
-            <Scanner L={L} userId={session.user.id} onResponseSaved={() => setResponseVersion(v => v + 1)} />
+            <DocumentVerification userId={session.user.id} verified={verified} L={L} onChange={() => { void account.refresh(); }} />
+            <AccountDetails farmer />
+            <MyFarms userId={session.user.id} verified={verified} L={L} />
+            <Scanner L={L} verified={verified} userId={session.user.id} onResponseSaved={() => setResponseVersion(v => v + 1)} />
             <ResponseHistory L={L} userId={session.user.id} version={responseVersion} />
             <StandardsHub L={L} />
           </>
@@ -92,21 +101,29 @@ const FarmerPortal = () => {
 
 type LFn = (en: string, ar: string) => string;
 
-const MyFarms = ({ userId, L }: { userId: string; L: LFn }) => {
+const MyFarms = ({ userId, verified, L }: { userId: string; verified: boolean; L: LFn }) => {
   const [farms, setFarms] = useState<Farm[]>([]);
   const [open, setOpen] = useState(false);
   const [name, setName] = useState('');
   const [details, setDetails] = useState('');
   const [vars, setVars] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
+  const [position, setPosition] = useState<{ lat: number; lng: number } | null>(null);
+  const notify = () => { const channel = new BroadcastChannel('faseela-farms'); channel.postMessage('changed'); channel.close(); };
 
   const load = async () => {
     const { data, error } = await supabase.from('farms').select('*').eq('user_id', userId).order('created_at', { ascending: false });
     if (error) toast.error(error.message); else setFarms(data as Farm[]);
   };
-  useEffect(() => { load(); }, []);
+  useEffect(() => { void load(); }, [userId]);
+  const addFarm = () => {
+    if (!canListFarm(verified)) return;
+    setOpen(true); setPosition(null);
+    navigator.geolocation?.getCurrentPosition(pos => setPosition({ lat: pos.coords.latitude, lng: pos.coords.longitude }), () => toast.error(L('Allow location access to preview your farm.', 'اسمح بالوصول إلى الموقع لمعاينة مزرعتك.')), { enableHighAccuracy: true, timeout: 15000 });
+  };
 
   const save = () => {
+    if (!canListFarm(verified)) return toast.error(L('Document approval is required.', 'اعتماد الوثيقة مطلوب.'));
     if (!name.trim()) return toast.error(L('Farm name is required', 'اسم المزرعة مطلوب'));
     if (!navigator.geolocation) return toast.error(L('Location not supported on this device', 'الموقع غير مدعوم'));
     setSaving(true);
@@ -118,6 +135,7 @@ const MyFarms = ({ userId, L }: { userId: string; L: LFn }) => {
       setSaving(false);
       if (error) return toast.error(error.message);
       toast.success(L('Farm added', 'تمت إضافة المزرعة'));
+      notify();
       setOpen(false); setName(''); setDetails(''); setVars([]); load();
     }, () => { setSaving(false); toast.error(L('Please allow location access to add a farm', 'يرجى السماح بالوصول إلى الموقع لإضافة مزرعة')); },
     { enableHighAccuracy: true, timeout: 15000 });
@@ -125,14 +143,14 @@ const MyFarms = ({ userId, L }: { userId: string; L: LFn }) => {
 
   const remove = async (id: string) => {
     const { error } = await supabase.from('farms').delete().eq('id', id);
-    if (error) toast.error(error.message); else load();
+    if (error) toast.error(error.message); else { notify(); void load(); }
   };
 
   return (
     <section className={card}>
       <div className="flex items-center justify-between mb-5">
         <h3 className="text-xl text-champagne flex items-center gap-2"><MapPin className="w-5 h-5 text-gold" /> {L('My Farms', 'مزارعي')}</h3>
-        <Button variant="ghost" onClick={() => setOpen(true)} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-gold text-accent-foreground text-sm shadow-gold"><Plus className="w-4 h-4" /> {L('Add Farm', 'إضافة مزرعة')}</Button>
+        <Button variant="ghost" disabled={!canListFarm(verified)} onClick={addFarm} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-gold text-accent-foreground text-sm shadow-gold"><Plus className="w-4 h-4" /> {L('Add Farm', 'إضافة مزرعة')}</Button>
       </div>
       <div className="mb-5"><OmanMap height={300} /></div>
       {farms.length === 0 ? (
@@ -160,9 +178,9 @@ const MyFarms = ({ userId, L }: { userId: string; L: LFn }) => {
 
       {open && (
         <div className="fixed inset-0 z-50 bg-background/80 backdrop-blur flex items-center justify-center p-4">
-          <div className={`${dialogCard} w-full max-w-lg space-y-4`}>
+          <div className={`${dialogCard} w-full max-w-lg max-h-[90vh] overflow-y-auto space-y-4`}>
             <div className="flex justify-between"><h4 className="text-xl text-champagne">{L('Add Farm', 'إضافة مزرعة')}</h4><Button variant="ghost" onClick={() => setOpen(false)}><X className="w-5 h-5 text-champagne/50" /></Button></div>
-            <OmanMap height={200} title="Add farm location" />
+            <OmanMap lat={position?.lat} lng={position?.lng} height={200} title="Add farm location" />
             <input className={inputCls} placeholder={L('Farm name', 'اسم المزرعة')} value={name} onChange={e => setName(e.target.value)} />
             <textarea className={inputCls} rows={3} placeholder={L('Farm details (size, trees, irrigation...)', 'تفاصيل المزرعة (المساحة، الأشجار، الري...)')} value={details} onChange={e => setDetails(e.target.value)} />
             <div>
@@ -186,7 +204,7 @@ const MyFarms = ({ userId, L }: { userId: string; L: LFn }) => {
   );
 };
 
-const Scanner = ({ L, userId, onResponseSaved }: { L: LFn; userId: string; onResponseSaved: () => void }) => {
+const Scanner = ({ L, userId, verified, onResponseSaved }: { L: LFn; userId: string; verified: boolean; onResponseSaved: () => void }) => {
   const videoRef = useRef<HTMLVideoElement>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const [camOn, setCamOn] = useState(false);
@@ -213,6 +231,7 @@ const Scanner = ({ L, userId, onResponseSaved }: { L: LFn; userId: string; onRes
   const [thanks, setThanks] = useState(false);
   const respond = async (yes: boolean) => {
     if (!result || saving || answered) return;
+    if (!canSaveBatchResponse(verified, yes)) return toast.error(L('Your official document must be approved before requesting collection.', 'يجب اعتماد وثيقتك الرسمية قبل طلب الجمع.'));
     setSaving(true);
     const { error } = await supabase.from('batch_responses').insert(batchResponse(userId, result, yes));
     setSaving(false);
@@ -259,21 +278,7 @@ const Scanner = ({ L, userId, onResponseSaved }: { L: LFn; userId: string; onRes
             {camOn ? <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
               : preview ? <img src={preview} alt="scan" className="w-full h-full object-cover" />
               : <Camera className="w-12 h-12 text-champagne/20" />}
-            {(camOn || busy) && (
-              <>
-                <div className="absolute inset-3 pointer-events-none">
-                  {['top-0 start-0 border-t-2 border-s-2', 'top-0 end-0 border-t-2 border-e-2', 'bottom-0 start-0 border-b-2 border-s-2', 'bottom-0 end-0 border-b-2 border-e-2'].map(c => <span key={c} className={`absolute w-6 h-6 border-gold ${c}`} />)}
-                </div>
-                <div className="scan-laser absolute inset-x-0 h-0.5 bg-gold shadow-[0_0_18px_4px_hsl(var(--gold)/0.7)] pointer-events-none" />
-                <div className="absolute inset-0 pointer-events-none opacity-20" style={{ backgroundImage: 'linear-gradient(hsl(var(--gold)/.4) 1px, transparent 1px), linear-gradient(90deg, hsl(var(--gold)/.4) 1px, transparent 1px)', backgroundSize: '24px 24px' }} />
-              </>
-            )}
             {busy && <div className="absolute bottom-2 start-2 px-2 py-1 rounded bg-background/70 text-gold text-xs font-mono">{STAGES[stage]}</div>}
-            {result && G && result.boxes.map((b, i) => (
-              <div key={i} className="box-in absolute rounded-sm border-2" style={{ left: `${b.x * 100}%`, top: `${b.y * 100}%`, width: `${b.w * 100}%`, height: `${b.h * 100}%`, borderColor: G.stroke, animationDelay: `${i * 90}ms`, boxShadow: `0 0 10px ${G.stroke}` }}>
-                <span className="absolute -top-5 start-0 px-1.5 text-[10px] font-mono whitespace-nowrap rounded-sm bg-background/80" style={{ color: G.stroke }}>{b.label} {pct(b.conf)}</span>
-              </div>
-            ))}
           </div>
           <div className="flex flex-wrap gap-2">
             {!camOn ? (
@@ -308,7 +313,7 @@ const Scanner = ({ L, userId, onResponseSaved }: { L: LFn; userId: string; onRes
               <div className="rounded-lg border border-gold/15 bg-forest-deep/40 p-4">
                 <div className="flex justify-between items-baseline">
                   <p className="text-xs text-gold/60 uppercase">{L('Detected Variety', 'الصنف المكتشف')}</p>
-                  <p className="text-xs text-champagne/40">{result.boxes.length} {L('dates detected', 'تمرة مكتشفة')}</p>
+                  <p className="text-xs text-champagne/40">{L('Full batch', 'الدفعة كاملة')}</p>
                 </div>
                 <p className="text-2xl text-champagne">{result.variety} <span className="text-base text-gold font-mono">{pct(result.varietyConf)}</span></p>
                 <div className="mt-3 space-y-1.5">
@@ -358,10 +363,11 @@ const Scanner = ({ L, userId, onResponseSaved }: { L: LFn; userId: string; onRes
                   <p className="text-sm text-champagne/60">{answered === 'yes' ? L('Response saved: Yes', 'تم حفظ الرد: نعم') : L('Response saved: No', 'تم حفظ الرد: لا')}</p>
                 ) : (
                   <div className="flex gap-3">
-                    <Button variant="ghost" disabled={saving} onClick={() => respond(true)} className="px-6 py-2 rounded-lg bg-gold text-accent-foreground text-sm">{L('Yes', 'نعم')}</Button>
+                    <Button variant="ghost" disabled={saving || !canSaveBatchResponse(verified, true)} onClick={() => respond(true)} className="px-6 py-2 rounded-lg bg-gold text-accent-foreground text-sm">{L('Yes', 'نعم')}</Button>
                     <Button variant="ghost" disabled={saving} onClick={() => respond(false)} className="px-6 py-2 rounded-lg border border-gold/40 text-champagne text-sm">{L('No', 'لا')}</Button>
                   </div>
                 )}
+                {!verified && <p className="text-sm text-destructive">{L('Document approval required to request collection.', 'اعتماد الوثيقة مطلوب لطلب الجمع.')}</p>}
               </div>
               <p className="text-xs text-champagne/30">{L('Simulated analysis based on colour & texture of your photo — for guidance only.', 'تحليل محاكى مبني على لون وملمس صورتك — للإرشاد فقط.')}</p>
               <Dialog open={thanks} onOpenChange={setThanks}>
