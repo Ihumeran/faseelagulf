@@ -6,6 +6,8 @@ import ProductCard from '@/components/ProductCard';
 import FarmMap from '@/components/FarmMap';
 import { ArrowLeft, Globe } from 'lucide-react';
 import faseelaLogo from '@/assets/faseela-logo.jpg';
+import Navbar from '@/components/Navbar';
+import { Button } from '@/components/ui/button';
 
 const tabs = [
   { key: 'dates', labelKey: 'tabs.dates' },
@@ -31,32 +33,13 @@ const BuyerDashboard = () => {
   return (
     <div className="min-h-screen bg-background">
       {/* Top bar */}
-      <nav className="sticky top-0 z-40 bg-forest-deep/80 backdrop-blur-lg border-b border-gold/10">
-        <div className="container mx-auto flex items-center justify-between py-3 px-4">
-          <div className="flex items-center gap-4">
-            <button onClick={() => navigate('/')} className="text-champagne/40 hover:text-champagne transition-colors">
-              <ArrowLeft className="w-5 h-5" />
-            </button>
-            <img src={faseelaLogo} alt="Faseela" className="w-9 h-9 rounded-full object-cover" />
-            <h2 className="text-xl font-cinzel font-bold text-champagne tracking-widest">
-              {isArabic ? 'فصيلة' : 'Faseela'}
-            </h2>
-          </div>
-          <button
-            onClick={() => setLang(lang === 'en' ? 'ar' : 'en')}
-            className="flex items-center gap-1.5 text-gold/70 hover:text-gold transition-colors text-sm"
-          >
-            <Globe className="w-4 h-4" />
-            {lang === 'en' ? 'العربية' : 'English'}
-          </button>
-        </div>
-      </nav>
+      <Navbar />
 
-      <div className="container mx-auto px-4 py-8">
+      <div className="container mx-auto px-4 pt-32 pb-8">
         {/* Tabs */}
         <div className="flex justify-center gap-2 mb-8 flex-wrap">
           {tabs.map(tab => (
-            <button
+            <Button variant="ghost"
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
               className={`px-5 py-2.5 rounded-full text-sm font-cinzel tracking-wider transition-all duration-300 ${
@@ -66,7 +49,7 @@ const BuyerDashboard = () => {
               }`}
             >
               {t(tab.labelKey)}
-            </button>
+            </Button>
           ))}
         </div>
 

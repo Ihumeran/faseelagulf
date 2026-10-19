@@ -22,9 +22,11 @@ const FarmMap = () => {
         dateTypes: f.varieties.map(v => ({ nameEn: v, nameAr: v, emoji: '🌴' })), pricePerKg: 3.5,
       }))));
     load();
-    const id = setInterval(load, 10000);
+    const id = setInterval(load, 3000);
+    const channel = new BroadcastChannel('faseela-farms');
+    channel.onmessage = () => { void load(); };
     window.addEventListener('focus', load);
-    return () => { clearInterval(id); window.removeEventListener('focus', load); };
+    return () => { clearInterval(id); channel.close(); window.removeEventListener('focus', load); };
   }, []);
   const allFarms = [...community, ...farms];
 
@@ -35,6 +37,7 @@ const FarmMap = () => {
       </h2>
 
       <OmanMap />
+      <h3 className="text-xl text-champagne">{lang === 'ar' ? 'مزارع محلية مصدّرة' : 'Sourced Local Farms'}</h3>
 
       {/* Farm cards grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">

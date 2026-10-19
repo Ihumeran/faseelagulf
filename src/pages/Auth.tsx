@@ -33,6 +33,7 @@ const Auth = () => {
     }
   };
   const google = async () => {
+    sessionStorage.setItem('faseela-auth-return', mode === 'signup-seller' ? '/farmers' : '/dashboard');
     const r = await lovable.auth.signInWithOAuth('google', { redirect_uri: window.location.origin });
     if (r.error) { toast.error(ar ? 'تعذّر تسجيل الدخول عبر Google' : 'Google sign-in failed'); return; }
     if (!r.redirected) done();
