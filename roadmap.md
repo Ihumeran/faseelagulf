@@ -1,4 +1,6 @@
 # Faseela connected accounts
+- [ ] Add AI Gateway variety, quality and bilingual reasons to uploaded scans
+- [ ] Verify a real uploaded scan and classification validation tests
 - [x] Remove redemption code hints and keep failed submissions retryable
 - [ ] Activate real issued recycling codes (blocked: no issued codes supplied)
 - [ ] Clean full-frame batch scanner without visual boxes
