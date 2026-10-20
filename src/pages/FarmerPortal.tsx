@@ -8,7 +8,8 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import Navbar from '@/components/Navbar';
 import Footer from '@/components/Footer';
 import PalmVideoBackground from '@/components/PalmVideoBackground';
-import { analyzeDates, type Analysis } from '@/components/farmers/dateClassifier';
+import { analyzeDatesWithAI } from '@/components/farmers/aiDateScanner';
+import type { AiScanResult } from '@/components/farmers/aiScanResult';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
 import { batchResponse } from '@/components/farmers/batchResponse';
@@ -212,7 +213,11 @@ const Scanner = ({ L, userId, verified, onResponseSaved }: { L: LFn; userId: str
   const [preview, setPreview] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [stage, setStage] = useState(0);
-  const [result, setResult] = useState<Analysis | null>(null);
+  const [result, setResult] = useState<(AiScanResult & { variety: NonNullable<AiScanResult['variety']>; grade: NonNullable<AiScanResult['grade']> }) | null>(null);
+  const [scanError, setScanError] = useState('');
+  const scanController = useRef<AbortController | null>(null);
+  useEffect(() => () => scanController.current?.abort(), []);
+  useEffect(() => () => { if (preview) URL.revokeObjectURL(preview); }, [preview]);
 
   const stop = () => { streamRef.current?.getTracks().forEach(t => t.stop()); streamRef.current = null; setCamOn(false); };
   const start = async (mode = facing) => {
@@ -241,12 +246,19 @@ const Scanner = ({ L, userId, verified, onResponseSaved }: { L: LFn; userId: str
     if (yes) setThanks(true);
   };
   const analyze = async (blob: Blob) => {
-    setBusy(true); setResult(null); setAnswered(null); setThanks(false); setStage(0); setPreview(URL.createObjectURL(blob));
+    if (busy) return;
+    const controller = new AbortController();
+    scanController.current = controller;
+    setScanError(''); setBusy(true); setResult(null); setAnswered(null); setThanks(false); setStage(1); setPreview(URL.createObjectURL(blob));
     try {
-      const res = analyzeDates(blob);
-      for (let i = 1; i < 3; i++) { await new Promise(r => setTimeout(r, 600)); setStage(i); }
-      setResult(await res);
-    } catch { toast.error(L('Could not read this image', 'تعذّر قراءة الصورة')); }
+      const res = await analyzeDatesWithAI(blob, controller.signal);
+      if (controller.signal.aborted) return;
+      if (!res.containsDates || !res.variety || !res.grade) {
+        setScanError(L(res.reasonEn, res.reasonAr));
+        return;
+      }
+      setResult({ ...res, variety: res.variety, grade: res.grade });
+    } catch (error) { if (!controller.signal.aborted) setScanError(error instanceof Error ? error.message : L('Could not analyze this image.', 'تعذّر تحليل الصورة.')); }
     finally { setBusy(false); }
   };
   const capture = () => {
@@ -276,13 +288,13 @@ const Scanner = ({ L, userId, verified, onResponseSaved }: { L: LFn; userId: str
         <div className="space-y-3">
           <div className="relative aspect-video rounded-lg bg-forest-deep/60 border border-gold/15 overflow-hidden flex items-center justify-center">
             {camOn ? <video ref={videoRef} autoPlay playsInline muted className="w-full h-full object-cover" />
-              : preview ? <img src={preview} alt="scan" className="w-full h-full object-cover" />
+              : preview ? <img src={preview} alt="scan" className="w-full h-full object-contain" />
               : <Camera className="w-12 h-12 text-champagne/20" />}
             {busy && <div className="absolute bottom-2 start-2 px-2 py-1 rounded bg-background/70 text-gold text-xs font-mono">{STAGES[stage]}</div>}
           </div>
           <div className="flex flex-wrap gap-2">
             {!camOn ? (
-              <Button variant="ghost" onClick={() => start()} className="flex items-center gap-1 px-4 py-2 rounded-lg border border-gold/30 text-champagne text-sm"><Camera className="w-4 h-4" /> {L('Open Camera', 'فتح الكاميرا')}</Button>
+              <Button variant="ghost" disabled={busy} onClick={() => start()} className="flex items-center gap-1 px-4 py-2 rounded-lg border border-gold/30 text-champagne text-sm"><Camera className="w-4 h-4" /> {L('Open Camera', 'فتح الكاميرا')}</Button>
             ) : (
               <>
                 <Button variant="ghost" onClick={capture} className="px-4 py-2 rounded-lg bg-gold text-accent-foreground text-sm">{L('Capture & Scan', 'التقاط وفحص')}</Button>
@@ -292,8 +304,9 @@ const Scanner = ({ L, userId, verified, onResponseSaved }: { L: LFn; userId: str
             )}
             <label className="flex items-center gap-1 px-4 py-2 rounded-lg border border-gold/30 text-champagne text-sm cursor-pointer">
               <Upload className="w-4 h-4" /> {L('Upload Photo', 'رفع صورة')}
-              <input type="file" accept="image/*" className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) { stop(); analyze(f); } e.target.value = ''; }} />
+              <input type="file" aria-label={L('Upload Photo', 'رفع صورة')} accept="image/jpeg,image/png,image/webp" disabled={busy} className="hidden" onChange={e => { const f = e.target.files?.[0]; if (f) { stop(); analyze(f); } e.target.value = ''; }} />
             </label>
+            {busy && <Button variant="ghost" onClick={() => scanController.current?.abort()}><X className="w-4 h-4 me-1" />{L('Stop', 'إيقاف')}</Button>}
           </div>
         </div>
         <div className="space-y-3">
@@ -307,7 +320,7 @@ const Scanner = ({ L, userId, verified, onResponseSaved }: { L: LFn; userId: str
               ))}
             </div>
           )}
-          {!busy && !result && <p className="text-champagne/40">{L('Scan or upload a photo of your dates to get variety, grade and sorting & sales advice.', 'افحص أو ارفع صورة لتمورك لمعرفة الصنف والدرجة ونصائح الفرز والبيع.')}</p>}
+          {scanError && <p role="alert" className="text-destructive">{scanError}</p>}
           {result && G && (
             <div className="space-y-3 animate-fade-in-up">
               <div className="rounded-lg border border-gold/15 bg-forest-deep/40 p-4">
@@ -315,16 +328,7 @@ const Scanner = ({ L, userId, verified, onResponseSaved }: { L: LFn; userId: str
                   <p className="text-xs text-gold/60 uppercase">{L('Detected Variety', 'الصنف المكتشف')}</p>
                   <p className="text-xs text-champagne/40">{L('Full batch', 'الدفعة كاملة')}</p>
                 </div>
-                <p className="text-2xl text-champagne">{result.variety} <span className="text-base text-gold font-mono">{pct(result.varietyConf)}</span></p>
-                <div className="mt-3 space-y-1.5">
-                  {(Object.entries(result.scores) as [string, number][]).sort((a, b) => b[1] - a[1]).map(([k, v]) => (
-                    <div key={k} className="flex items-center gap-2 text-xs">
-                      <span className="w-14 text-champagne/60">{k}</span>
-                      <div className="flex-1 h-1.5 rounded-full bg-champagne/10 overflow-hidden"><div className="h-full bg-gold transition-all duration-700" style={{ width: pct(v) }} /></div>
-                      <span className="w-12 text-end font-mono text-champagne/50">{pct(v)}</span>
-                    </div>
-                  ))}
-                </div>
+                <p className="text-2xl text-champagne">{result.variety} <span className="text-base text-gold font-mono">{pct(result.varietyConfidence)}</span></p>
               </div>
               <div className="rounded-lg border border-gold/15 bg-forest-deep/40 p-4">
                 <div className="flex items-center gap-2">
@@ -338,12 +342,9 @@ const Scanner = ({ L, userId, verified, onResponseSaved }: { L: LFn; userId: str
                     </PopoverContent>
                   </Popover>
                 </div>
-                <p className={`text-2xl ${G.tone}`}>{L(STANDARDS[result.grade].title.en, STANDARDS[result.grade].title.ar)} <span className="text-base font-mono text-champagne/50">{pct(result.gradeConf)}</span></p>
-                <div className="grid grid-cols-3 gap-2 mt-3 text-center text-xs">
-                  <div><p className="text-champagne/40">{L('Blemish', 'العيوب')}</p><p className="font-mono text-champagne">{pct(result.metrics.blemish)}</p></div>
-                  <div><p className="text-champagne/40">{L('Uniformity', 'التجانس')}</p><p className="font-mono text-champagne">{pct(result.metrics.uniformity)}</p></div>
-                  <div><p className="text-champagne/40">{L('Est. size', 'الحجم')}</p><p className="font-mono text-champagne">{result.metrics.sizeMm}</p></div>
-                </div>
+                <p className={`text-2xl ${G.tone}`}>{L(STANDARDS[result.grade].title.en, STANDARDS[result.grade].title.ar)} <span className="text-base font-mono text-champagne/50">{pct(result.gradeConfidence)}</span></p>
+                <p className="text-xs text-gold/60 uppercase mt-3">{L('AI assessment', 'تقييم الذكاء الاصطناعي')}</p>
+                <p className="text-sm text-champagne/80 mt-1">{L(result.reasonEn, result.reasonAr)}</p>
               </div>
               <div className="rounded-lg border border-gold/15 bg-forest-deep/40 p-4 space-y-2">
                 <p className="text-xs text-gold/60 uppercase">{L('Commercial Destination', 'الوجهة التجارية')}</p>
@@ -369,7 +370,7 @@ const Scanner = ({ L, userId, verified, onResponseSaved }: { L: LFn; userId: str
                 )}
                 {!verified && <p className="text-sm text-destructive">{L('Document approval required to request collection.', 'اعتماد الوثيقة مطلوب لطلب الجمع.')}</p>}
               </div>
-              <p className="text-xs text-champagne/30">{L('Simulated analysis based on colour & texture of your photo — for guidance only.', 'تحليل محاكى مبني على لون وملمس صورتك — للإرشاد فقط.')}</p>
+              <p className="text-xs text-champagne/60">{L('AI-assisted visual estimate — not official grading or food-safety certification.', 'تقدير بصري بمساعدة الذكاء الاصطناعي — ليس تصنيفاً رسمياً أو شهادة سلامة غذائية.')}</p>
               <Dialog open={thanks} onOpenChange={setThanks}>
                 <DialogContent dir={L("ltr", "rtl")} className="border-gold/30">
                   <img src={faseelaLogo} alt="Faseela" className="w-10 h-10 rounded-full ms-auto me-6" />
