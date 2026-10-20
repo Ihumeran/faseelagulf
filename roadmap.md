@@ -1,4 +1,6 @@
 # Faseela connected accounts
+- [x] Remove redemption code hints and keep failed submissions retryable
+- [ ] Activate real issued recycling codes (blocked: no issued codes supplied)
 - [ ] Clean full-frame batch scanner without visual boxes
 - [ ] Private document submissions, protected verification and selling permissions
 - [ ] New-tab farmer navigation, account menus and live shared farm listings

@@ -1,6 +1,6 @@
 import { z } from 'zod';
 
-export const seedCodeSchema = z.string().regex(/^620\d{2}$/, 'Enter a 5-digit code starting with 620');
+export const seedCodeSchema = z.string().regex(/^620\d{2}$/, 'Invalid code');
 export const creditsToOmr = (credits: number) => credits / 200;
 export const seedCodeCredits = (code: string) => Number(seedCodeSchema.parse(code).slice(-2));
 export const profileSchema = z.object({ full_name: z.string().trim().min(1).max(120), phone: z.string().trim().max(40) });
