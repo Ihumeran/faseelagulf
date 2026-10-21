@@ -1,2 +1,3 @@
-GRANT SELECT ON public.farms TO anon;
-CREATE POLICY "public farms read" ON public.farms FOR SELECT TO anon, authenticated USING (true);
+-- The content of this migration cannot be applied: its tables, policies and functions already exist in this database.
+-- GRANT SELECT ON public.farms TO anon;
+-- CREATE POLICY "public farms read" ON public.farms FOR SELECT TO anon, authenticated USING (true);
