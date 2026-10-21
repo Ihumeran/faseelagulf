@@ -1,5 +1,34 @@
 {
   "version": "7",
   "dialect": "postgresql",
-  "entries": []
+  "entries": [
+    {
+      "idx": 0,
+      "version": "7",
+      "when": 1791957152015,
+      "tag": "0000_create_batch_responses",
+      "breakpoints": true
+    },
+    {
+      "idx": 1,
+      "version": "7",
+      "when": 1792039301285,
+      "tag": "0001_farms_public_read",
+      "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1792306962771,
+      "tag": "0002_connected_accounts_and_secure_transactions",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1792554918248,
+      "tag": "0003_redeem_any_valid_seed_code",
+      "breakpoints": true
+    }
+  ]
 }
