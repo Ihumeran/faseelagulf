@@ -1,4 +1,5 @@
 # Faseela connected accounts
+- [ ] Verify Google callback session restoration and signed-in shopper navigation
 - [x] Add AI Gateway variety, quality and bilingual reasons to uploaded scans
 - [x] Verify a real uploaded scan and classification validation tests
 - [x] Remove redemption code hints and keep failed submissions retryable
