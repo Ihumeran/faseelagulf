@@ -1,5 +1,6 @@
 # Faseela connected accounts
-- [ ] Verify Google callback session restoration and signed-in shopper navigation
+- [x] Preserve language and wait for OAuth session restoration before shopper navigation; pass callback rule tests and browser retry checks
+- [ ] Verify Google callback with a real signed-in shopper (blocked: Cloud auth account minting and hosted auth settings time out)
 - [x] Add AI Gateway variety, quality and bilingual reasons to uploaded scans
 - [x] Verify a real uploaded scan and classification validation tests
 - [x] Remove redemption code hints and keep failed submissions retryable
