@@ -6,3 +6,4 @@
 - Share account details across consumer and farmer pages, using account-scoped Cloud records so profile and history views stay consistent.
 - Enforce farmer verification in shared UI permission helpers and protected database policies; client state never grants privileges.
 - Notify same-origin shopping tabs of farm changes with BroadcastChannel and retain polling as a fallback so listings refresh without reloads.
+- Handle OAuth returns above language selection with the Cloud client's session initialization and allow-listed destinations; never show signed-out content until callback restoration finishes.
