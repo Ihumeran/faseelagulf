@@ -6,6 +6,8 @@ import { useLanguage } from '@/contexts/LanguageContext';
 import { useNavigate } from 'react-router-dom';
 import { ShoppingCart, Wheat, ArrowLeft, Mail, Lock, User, Phone } from 'lucide-react';
 import faseelaLogo from '@/assets/faseela-logo.jpg';
+import { AUTH_RETURN_KEY } from '@/lib/authReturn';
+import { Button } from '@/components/ui/button';
 
 type AuthMode = 'choose' | 'signup-buyer' | 'signup-seller' | 'login';
 
@@ -33,15 +35,21 @@ const Auth = () => {
     }
   };
   const google = async () => {
-    sessionStorage.setItem('faseela-auth-return', mode === 'signup-seller' ? '/farmers' : '/dashboard');
-    const r = await lovable.auth.signInWithOAuth('google', { redirect_uri: window.location.origin });
-    if (r.error) { toast.error(ar ? 'تعذّر تسجيل الدخول عبر Google' : 'Google sign-in failed'); return; }
-    if (!r.redirected) done();
+    setBusy(true);
+    sessionStorage.setItem(AUTH_RETURN_KEY, mode === 'signup-seller' ? '/farmers' : '/dashboard');
+    try {
+      const r = await lovable.auth.signInWithOAuth('google', { redirect_uri: window.location.origin });
+      if (r.error) throw r.error;
+      if (!r.redirected) navigate('/', { replace: true });
+    } catch {
+      sessionStorage.removeItem(AUTH_RETURN_KEY);
+      toast.error(ar ? 'تعذّر تسجيل الدخول عبر Google. يرجى المحاولة مرة أخرى.' : 'Google sign-in failed. Please try again.');
+    } finally { setBusy(false); }
   };
   const googleBtn = (
-    <button type="button" onClick={google} className="w-full py-3 rounded-lg border border-gold/30 text-champagne text-sm hover:bg-gold/5 transition-all">
+    <Button variant="outline" disabled={busy} type="button" onClick={google} className="w-full h-auto py-3 rounded-lg border border-gold/30 text-champagne text-sm hover:bg-gold/5 transition-all">
       {ar ? 'المتابعة باستخدام Google' : 'Continue with Google'}
-    </button>
+    </Button>
   );
 
   return (

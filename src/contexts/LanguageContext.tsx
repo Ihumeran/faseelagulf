@@ -1,5 +1,6 @@
 import React, { createContext, useContext, useState, useCallback, useEffect } from 'react';
 import faseelaLogo from '@/assets/faseela-logo.jpg';
+import { LANGUAGE_KEY, savedLanguage } from '@/lib/authReturn';
 
 type Language = 'en' | 'ar';
 
@@ -111,13 +112,20 @@ const translations: Record<string, Record<Language, string>> = {
 const LanguageContext = createContext<LanguageContextType | undefined>(undefined);
 
 export const LanguageProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [lang, setLangState] = useState<Language | null>(null);
+  const [lang, setLangState] = useState<Language | null>(() => {
+    try { return savedLanguage(localStorage.getItem(LANGUAGE_KEY)); } catch { return null; }
+  });
 
   const setLang = useCallback((l: Language) => {
     setLangState(l);
-    document.documentElement.dir = l === 'ar' ? 'rtl' : 'ltr';
-    document.documentElement.lang = l;
+    try { localStorage.setItem(LANGUAGE_KEY, l); } catch { /* Storage may be blocked. */ }
   }, []);
+
+  useEffect(() => {
+    if (!lang) return;
+    document.documentElement.dir = lang === 'ar' ? 'rtl' : 'ltr';
+    document.documentElement.lang = lang;
+  }, [lang]);
 
   const t = useCallback((key: string) => {
     return translations[key]?.[lang || 'en'] || key;

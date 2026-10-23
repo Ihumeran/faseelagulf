@@ -12,6 +12,7 @@ import NotFound from "./pages/NotFound.tsx";
 import FarmerPortal from "./pages/FarmerPortal.tsx";
 import CreditsButton from "./components/CreditsButton.tsx";
 import Account from './pages/Account';
+import OAuthReturnGate from './components/OAuthReturnGate';
 
 const queryClient = new QueryClient();
 
@@ -20,9 +21,10 @@ const App = () => (
     <TooltipProvider>
       <Toaster />
       <Sonner />
-      <LanguageProvider>
-        <CreditsButton />
-        <BrowserRouter>
+      <BrowserRouter>
+        <OAuthReturnGate>
+          <LanguageProvider>
+            <CreditsButton />
           <Routes>
             <Route path="/" element={<Index />} />
             <Route path="/auth" element={<Auth />} />
@@ -32,8 +34,9 @@ const App = () => (
             <Route path="/farmers" element={<FarmerPortal />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
-        </BrowserRouter>
-      </LanguageProvider>
+          </LanguageProvider>
+        </OAuthReturnGate>
+      </BrowserRouter>
     </TooltipProvider>
   </QueryClientProvider>
 );
