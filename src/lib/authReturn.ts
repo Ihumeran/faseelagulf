@@ -1,7 +1,7 @@
 export const AUTH_RETURN_KEY = 'faseela-auth-return';
 export const LANGUAGE_KEY = 'faseela-language';
 
-export function authDestination(value: string | null): string {
+export function authDestination(value: string | null): '/dashboard' | '/farmers' {
   return value === '/farmers' ? '/farmers' : '/dashboard';
 }
 

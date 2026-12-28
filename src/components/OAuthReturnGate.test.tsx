@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes } from 'react-router-dom';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import type { Session } from '@supabase/supabase-js';
@@ -7,6 +7,8 @@ import { AUTH_RETURN_KEY } from '@/lib/authReturn';
 
 const auth = vi.hoisted(() => ({ getSession: vi.fn(), onAuthStateChange: vi.fn() }));
 vi.mock('@/integrations/supabase/client', () => ({ supabase: { auth } }));
+const googleAuth = vi.hoisted(() => ({ signInWithOAuth: vi.fn() }));
+vi.mock('@/integrations/lovable/index', () => ({ lovable: { auth: googleAuth } }));
 
 afterEach(() => {
   cleanup();
@@ -44,8 +46,36 @@ describe('OAuth return session barrier', () => {
     auth.getSession.mockResolvedValue({ data: { session: null }, error: new Error('Denied') });
     mount();
     expect(await screen.findByRole('alert')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Google sign-in didn’t complete' })).toBeInTheDocument();
+    expect(screen.getByText('We couldn’t restore your session, so you’re still signed out. Try Google sign-in again.')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Try Google sign-in again/ })).toBeInTheDocument();
     expect(screen.queryByText('Signed-out website')).not.toBeInTheDocument();
     expect(window.location.hash).toBe('');
+  });
+
+  it('retries Google sign-in and continues to shopping when the session is restored', async () => {
+    sessionStorage.setItem(AUTH_RETURN_KEY, '/dashboard');
+    auth.getSession
+      .mockResolvedValueOnce({ data: { session: null }, error: new Error('Missing session') })
+      .mockResolvedValueOnce({ data: { session: { user: { id: 'shopper' } } }, error: null });
+    googleAuth.signInWithOAuth.mockResolvedValue({ error: null, redirected: false });
+    mount();
+    fireEvent.click(await screen.findByRole('button', { name: /Try Google sign-in again/ }));
+    expect(await screen.findByText('Authenticated shopping destination')).toBeInTheDocument();
+    expect(googleAuth.signInWithOAuth).toHaveBeenCalledWith('google', { redirect_uri: window.location.origin });
+    expect(sessionStorage.getItem(AUTH_RETURN_KEY)).toBeNull();
+  });
+
+  it('keeps a useful retry option when Google sign-in cannot be restarted', async () => {
+    sessionStorage.setItem(AUTH_RETURN_KEY, '/dashboard');
+    auth.getSession.mockResolvedValue({ data: { session: null }, error: new Error('Missing session') });
+    googleAuth.signInWithOAuth.mockResolvedValue({ error: new Error('Provider unavailable'), redirected: false });
+    mount();
+    const retry = await screen.findByRole('button', { name: /Try Google sign-in again/ });
+    fireEvent.click(retry);
+    expect(await screen.findByText('Google sign-in could not be started. Please try again.')).toBeInTheDocument();
+    expect(retry).toBeEnabled();
+    expect(sessionStorage.getItem(AUTH_RETURN_KEY)).toBeNull();
   });
 
   it('restores the farmer return without changing it to shopping', async () => {
