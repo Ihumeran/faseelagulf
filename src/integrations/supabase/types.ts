@@ -25,6 +25,7 @@ export type Database = {
           recipient: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address_line: string
           city: string
@@ -58,6 +59,7 @@ export type Database = {
           user_id: string
           variety: string
         }
+        ComputedFields: never
         Insert: {
           accepted: boolean
           created_at?: string
@@ -87,6 +89,7 @@ export type Database = {
           name_en: string
           price_omr: number
         }
+        ComputedFields: never
         Insert: {
           id: string
           name_ar: string
@@ -106,6 +109,7 @@ export type Database = {
           balance: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           balance?: number
           user_id: string
@@ -124,6 +128,7 @@ export type Database = {
           reason: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           amount: number
           created_at?: string
@@ -151,6 +156,7 @@ export type Database = {
           user_id: string
           weight_kg: number | null
         }
+        ComputedFields: never
         Insert: {
           batch_response_id: string
           created_at?: string
@@ -194,6 +200,7 @@ export type Database = {
           status: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           document_type: string
@@ -231,6 +238,7 @@ export type Database = {
           user_id: string
           varieties: string[]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           details?: string | null
@@ -259,18 +267,19 @@ export type Database = {
           created_at: string
           credits_used: number
           id: string
-          items: Json
+          items: NonNullable<Json>
           payment_method: string
           status: string
           total_omr: number
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           address_id?: string | null
           created_at?: string
           credits_used?: number
           id?: string
-          items: Json
+          items: NonNullable<Json>
           payment_method: string
           status?: string
           total_omr: number
@@ -281,7 +290,7 @@ export type Database = {
           created_at?: string
           credits_used?: number
           id?: string
-          items?: Json
+          items?: NonNullable<Json>
           payment_method?: string
           status?: string
           total_omr?: number
@@ -296,6 +305,7 @@ export type Database = {
           id: string
           phone: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name?: string
@@ -317,6 +327,7 @@ export type Database = {
           redeemed_at: string | null
           redeemed_by: string | null
         }
+        ComputedFields: never
         Insert: {
           code: string
           issued_at?: string
@@ -337,6 +348,7 @@ export type Database = {
           role: Database["public"]["Enums"]["app_role"]
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           id?: string
           role: Database["public"]["Enums"]["app_role"]
